@@ -794,13 +794,20 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
         const restore = () => {
           document.title = prevTitle;
           window.removeEventListener('afterprint', onAfterPrint);
+          window.removeEventListener('pointerdown', restore);
+          window.removeEventListener('keydown', restore);
         };
-        const onAfterPrint = () => setTimeout(restore, 800);
+        const onAfterPrint = () => setTimeout(restore, 3000);
         window.addEventListener('afterprint', onAfterPrint);
+        // 인쇄 직후 다음 조작이 시작되면 바로 원래 제목으로 돌린다.
         document.title = newTitle;
         window.print();
+        setTimeout(() => {
+          window.addEventListener('pointerdown', restore, { once: true });
+          window.addEventListener('keydown', restore, { once: true });
+        }, 1200);
         // afterprint 를 지원하지 않는 브라우저를 위한 안전장치
-        setTimeout(restore, 60000);
+        setTimeout(restore, 20000);
       });
     }
 
