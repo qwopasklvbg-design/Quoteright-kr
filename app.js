@@ -790,15 +790,15 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
         const client = (s.clientName || '').trim() || '고객사';
         const newTitle = safeFileName(`${docNo}_${client}_견적서`) || '견적서';
 
+        // 인쇄 창이 문서 제목을 파일명으로 쓰므로, 인쇄 직전에 제목을 바꾸고 인쇄가 끝난 뒤 되돌린다.
         const restore = () => {
           document.title = prevTitle;
-          window.removeEventListener('afterprint', restore);
+          window.removeEventListener('afterprint', onAfterPrint);
         };
-        window.addEventListener('afterprint', restore);
+        const onAfterPrint = () => setTimeout(restore, 800);
+        window.addEventListener('afterprint', onAfterPrint);
         document.title = newTitle;
-        setTimeout(() => {
-          window.print();
-        }, 60);
+        window.print();
         // afterprint 를 지원하지 않는 브라우저를 위한 안전장치
         setTimeout(restore, 60000);
       });
