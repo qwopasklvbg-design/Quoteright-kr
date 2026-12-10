@@ -232,8 +232,11 @@
     const key = ymd(now);
     const saved = loadJson(QUOTENO_KEY, null);
     if (!forceNew && saved && saved.dayKey === key && /^QR-\d{8}-\d{2}$/.test(String(saved.no || ''))) return saved.no;
-    const prevSeq = (saved && saved.dayKey === key) ? (Number(saved.seq) || 0) : 0;
-    const seq = Math.min(prevSeq + 1, 99);
+    // seq가 없는 구버전 저장값은 문서번호 끝 두 자리에서 이어받는다.
+    const storedSeq = saved && saved.dayKey === key
+      ? (Number(saved.seq) || Number(String(saved.no || '').slice(-2)) || 0)
+      : 0;
+    const seq = Math.min(storedSeq + 1, 99);
     const no = `QR-${key}-${String(seq).padStart(2, '0')}`;
     saveJson(QUOTENO_KEY, { dayKey: key, no, seq });
     return no;

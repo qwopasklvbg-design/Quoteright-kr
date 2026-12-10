@@ -43,6 +43,7 @@
 - **라이브**: https://qwopasklvbg-design.github.io/Quoteright-kr/ (GitHub Pages, 무료)
 - **저장소**: https://github.com/qwopasklvbg-design/Quoteright-kr — `main` 브랜치 루트(`/`)를 그대로 서빙합니다. 빌드 과정이 없고, `main`에 푸시하면 1분 안에 자동 반영됩니다.
 - **도메인(예정)**: 국내 타깃 `.kr` 또는 `.com` (연 약 1.5만 원, 사용자 승인 후 결제). 구매 시 저장소에 `CNAME` 파일을 추가하고 Pages 설정의 Custom domain에 연결합니다.
+- **캐시 버전**: `index.html`은 `styles.css?v=20261210b`·`app.js?v=20261210b`처럼 쿼리 버전을 붙여 GitHub Pages의 10분 캐시를 우회합니다. 파일을 고칠 때마다 이 버전 문자열을 올려 주세요.
 
 ## 변경 이력
 - 2026-12-10 v2: `.sticky-summary` 스크롤 고정 해제(데스크톱에서 스크롤해도 따라 내려오지 않음), 내 견적 도구 바(새 견적·불러오기·저장·프리셋·내 정보/JSON 백업), 고객 담당자 연락처 필드, 요금제 비교표 4행·FAQ 1건 추가.
