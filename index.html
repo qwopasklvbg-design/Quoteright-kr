@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>견적라이트 (QuoteRight) — 1인 프리랜서 외주 견적·실수령 역산기</title>
   <meta name="description" content="외주 맡고 후회하지 마세요. 비사업자 3.3% 원천징수와 일반과세자 부가세 10%를 구분해 역산하고, 플랫폼 수수료와 추가 수정까지 반영한 적정 견적서를 60초 만에 카톡과 PDF로 만듭니다.">
-  <link rel="stylesheet" href="styles.css?v=20261210c">
+  <link rel="stylesheet" href="styles.css?v=20261210d">
 </head>
 <body>
   <!-- 헤더 / 내비 -->
@@ -66,7 +66,7 @@
             <button type="button" id="presetsBtn" class="btn btn-outline tool-btn tool-btn-sm">🏷 단가 프리셋<span class="tool-count" id="presetCount" hidden>0</span></button>
             <button type="button" id="myInfoBtn" class="btn btn-outline tool-btn tool-btn-sm">👤 내 정보 · 백업</button>
           </div>
-          <p class="field-hint tool-hint">상호·연락처·세무 유형·기본 시급·로고는 <strong>내 정보</strong>로 따로 저장되어 [새 견적]을 눌러도 유지됩니다. <strong>직접 저장</strong>은 무료 1건·PRO 50건, <strong>자동 보관</strong>은 [새 견적] 직전 견적 1건으로 무료도 [불러오기]에서 복제할 수 있습니다.</p>
+          <p class="field-hint tool-hint">상호·연락처·세무 유형·기본 시급은 <strong>내 정보</strong>로, 견적서 상호 로고는 <strong>2. 기본 정보</strong> 카드에서 설정해 [새 견적]을 눌러도 유지됩니다. <strong>직접 저장</strong>은 무료 1건·PRO 50건, <strong>자동 보관</strong>은 [새 견적] 직전 견적 1건으로 무료도 [불러오기]에서 복제할 수 있습니다.</p>
         </div>
 
         <!-- 1. 업종별 프리셋 -->
@@ -109,6 +109,47 @@
               <label for="clientName">클라이언트(고객사)명</label>
               <input type="text" id="clientName" placeholder="예: (주)알파상사">
             </div>
+          </div>
+
+          <!-- 견적서 상호 로고: 내 정보(quoteright_kr.profile.v1)에 저장되고 견적서 상단에 표시 -->
+          <div class="logo-box logo-box-main" id="logoBox">
+            <div class="logo-box-head">
+              <strong>견적서 상호 로고</strong>
+              <span class="logo-box-hint">견적서 상단에 표시 · 내 정보로 저장</span>
+            </div>
+            <div class="logo-sample-row">
+              <span class="logo-sample-label">견적서 미리보기</span>
+              <span class="logo-sample" id="logoSample"></span>
+            </div>
+            <div class="logo-options" role="radiogroup" aria-label="견적서 로고 방식">
+              <button type="button" class="logo-option is-active" data-logo-type="text" role="radio" aria-checked="true">
+                <span class="logo-option-name">상호명만</span>
+                <span class="logo-option-tag">기본 · 무료</span>
+              </button>
+              <button type="button" class="logo-option" data-logo-type="icon" role="radio" aria-checked="false">
+                <span class="logo-option-name">업종 아이콘</span>
+                <span class="logo-option-tag">5종 · 무료</span>
+              </button>
+              <button type="button" class="logo-option" data-logo-type="upload" role="radio" aria-checked="false">
+                <span class="logo-option-name">내 로고 이미지</span>
+                <span class="logo-option-tag">이미지 업로드 <span class="pro-chip">PRO</span></span>
+              </button>
+            </div>
+            <div class="logo-icon-picker" id="logoIconPicker" role="radiogroup" aria-label="업종 아이콘 선택" hidden></div>
+            <div class="logo-upload" id="logoUploadBox" hidden>
+              <img id="logoPreview" class="logo-preview" alt="업로드한 로고 미리보기" hidden>
+              <div class="logo-upload-actions">
+                <label class="btn btn-outline btn-xs file-btn" for="logoFileInput">이미지 선택</label>
+                <input type="file" id="logoFileInput" accept="image/png,image/jpeg,image/webp" hidden>
+                <button type="button" id="logoClearBtn" class="btn btn-ghost btn-xs" disabled>로고 지우기</button>
+              </div>
+              <p class="logo-upload-status" id="logoUploadStatus"></p>
+            </div>
+            <div class="logo-box-foot">
+              <button type="button" id="logoResetBtn" class="btn btn-ghost btn-xs">로고 설정 초기화</button>
+              <span class="logo-box-foot-hint">기본값은 ‘상호명만’입니다</span>
+            </div>
+            <div id="logoMsg" class="license-msg" role="status" aria-live="polite" style="display:none;"></div>
           </div>
           <div class="form-row">
             <div class="form-group">
@@ -535,15 +576,15 @@
     </div>
   </div>
 
-  <!-- 내 정보 · 로고 · JSON 백업 모달 -->
+  <!-- 내 정보 · JSON 백업 모달 -->
   <div id="infoModal" class="modal-overlay no-print" style="display:none;">
     <div class="modal-card modal-card-wide">
       <div class="modal-header">
-        <h3>👤 내 정보 · 로고 · JSON 백업</h3>
+        <h3>👤 내 정보 · JSON 백업</h3>
         <button type="button" class="modal-close-btn" data-close-modal="infoModal" aria-label="닫기">&times;</button>
       </div>
       <div class="modal-body">
-        <p class="modal-lead">상호·연락처·기본 시급·로고 같은 <strong>내 고정 정보</strong>를 여기서 바로 고치고 저장하세요. 저장하면 입력 폼과 견적서 미리보기에 바로 반영되고, [새 견적]이나 재방문에도 그대로 유지됩니다.</p>
+        <p class="modal-lead">상호·연락처·기본 시급 같은 <strong>내 고정 정보</strong>를 여기서 바로 고치고 저장하세요. 저장하면 입력 폼과 견적서 미리보기에 바로 반영되고, [새 견적]이나 재방문에도 그대로 유지됩니다. 견적서 상호 로고는 <strong>2. 기본 정보</strong> 카드에서 바로 바꿀 수 있습니다.</p>
 
         <form id="infoForm" class="info-form" novalidate>
           <div class="form-row">
@@ -595,41 +636,13 @@
             </div>
           </div>
 
-          <!-- 견적서 상호 로고 -->
-          <div class="logo-box">
-            <div class="logo-box-head">
+          <!-- 견적서 상호 로고: 현재 상태 요약 + 메인 '2. 기본 정보' 카드로 이동 -->
+          <div class="logo-summary">
+            <div class="logo-summary-text">
               <strong>견적서 상호 로고</strong>
-              <span class="logo-box-hint">견적서 상단에 표시됩니다 · 내 정보에 저장</span>
+              <span class="logo-summary-value" id="logoSummaryValue">상호명만</span>
             </div>
-            <div class="logo-options" role="radiogroup" aria-label="견적서 로고 방식">
-              <button type="button" class="logo-option is-active" data-logo-type="text" role="radio" aria-checked="true">
-                <span class="logo-option-name">상호명만</span>
-                <span class="logo-option-tag">기본 · 무료</span>
-              </button>
-              <button type="button" class="logo-option" data-logo-type="icon" role="radio" aria-checked="false">
-                <span class="logo-option-name">업종 아이콘</span>
-                <span class="logo-option-tag">5종 · 무료</span>
-              </button>
-              <button type="button" class="logo-option" data-logo-type="upload" role="radio" aria-checked="false">
-                <span class="logo-option-name">내 로고 이미지</span>
-                <span class="logo-option-tag">이미지 업로드 <span class="pro-chip">PRO</span></span>
-              </button>
-            </div>
-            <div class="logo-icon-picker" id="logoIconPicker" role="radiogroup" aria-label="업종 아이콘 선택" hidden></div>
-            <div class="logo-upload" id="logoUploadBox" hidden>
-              <img id="logoPreview" class="logo-preview" alt="업로드한 로고 미리보기" hidden>
-              <div class="logo-upload-actions">
-                <label class="btn btn-outline btn-xs file-btn" for="logoFileInput">이미지 선택</label>
-                <input type="file" id="logoFileInput" accept="image/png,image/jpeg,image/webp" hidden>
-                <button type="button" id="logoClearBtn" class="btn btn-ghost btn-xs" disabled>로고 지우기</button>
-              </div>
-              <p class="logo-upload-status" id="logoUploadStatus"></p>
-            </div>
-            <div class="logo-box-foot">
-              <button type="button" id="logoResetBtn" class="btn btn-ghost btn-xs">로고 설정 초기화</button>
-              <span class="logo-box-foot-hint">기본값은 ‘상호명만’입니다</span>
-            </div>
-            <div id="logoMsg" class="license-msg" role="status" aria-live="polite" style="display:none;"></div>
+            <button type="button" id="logoJumpBtn" class="btn btn-outline btn-xs">2. 기본 정보에서 변경</button>
           </div>
 
           <div class="info-actions">
@@ -680,6 +693,6 @@
   <!-- 토스트 -->
   <div id="toast" class="toast no-print" role="status" aria-live="polite"></div>
 
-  <script src="app.js?v=20261210c"></script>
+  <script src="app.js?v=20261210d"></script>
 </body>
 </html>

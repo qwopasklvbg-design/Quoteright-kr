@@ -663,6 +663,7 @@
     `;
 
     bindSheetLogoFallback();
+    renderLogoSample();
   }
 
   /* ------------------------- 견적서 상호 로고 ------------------------- */
@@ -774,6 +775,47 @@
             : '내 로고 이미지 업로드는 PRO 기능입니다. 무료는 상호명만 또는 업종 아이콘 5종을 쓸 수 있습니다.');
       }
     }
+
+    renderLogoSummary();
+    renderLogoSample();
+  }
+
+  // 메인 '2. 기본 정보' 카드의 견적서 미리보기 줄 (아이콘/이미지 + 상호명)
+  function renderLogoSample() {
+    const box = $('logoSample');
+    if (!box) return;
+    const bizEl = $('bizName');
+    const biz = String(bizEl && bizEl.value ? bizEl.value : (profile.bizName || '')).trim();
+    const type = effectiveLogoType();
+    let lead = '';
+    if (type === 'icon') {
+      const key = LOGO_ICONS[profile.logoIcon] ? profile.logoIcon : 'bag';
+      lead = `<span class="logo-sample-icon" role="img" aria-label="${esc(LOGO_ICONS[key].label)}">${LOGO_ICONS[key].svg}</span>`;
+    } else if (type === 'upload') {
+      lead = `<img class="logo-sample-img" data-logo-sample-img="1" src="${esc(String(profile.logoImage))}" alt="">`;
+    }
+    box.innerHTML = lead + (biz
+      ? `<strong>${esc(biz)}</strong>`
+      : '<strong class="logo-sample-placeholder">내 상호를 입력하면 여기에 표시됩니다</strong>');
+    const img = box.querySelector('[data-logo-sample-img]');
+    if (img) img.addEventListener('error', () => { img.style.display = 'none'; }, { once: true });
+  }
+
+  // 내 정보 모달의 로고 요약 (메인 카드에서 바로 바꾸는 값)
+  function renderLogoSummary() {
+    const el = $('logoSummaryValue');
+    if (!el) return;
+    const stored = storedLogoType();
+    let text = '상호명만';
+    if (stored === 'upload') {
+      text = (isPro && profile.logoImage)
+        ? '내 로고 이미지 (PRO)'
+        : '내 로고 이미지 (PRO) · 무료에서는 상호명만 표시';
+    } else if (stored === 'icon') {
+      const key = LOGO_ICONS[profile.logoIcon] ? profile.logoIcon : 'bag';
+      text = `업종 아이콘 · ${LOGO_ICONS[key].label.split(' · ')[0]}`;
+    }
+    el.textContent = text;
   }
 
   // 업로드 이미지를 canvas 로 축소·압축해 Data URL(100KB 이하 목표)로 만든다.
@@ -1285,6 +1327,14 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
     });
     on('logoClearBtn', 'click', clearLogoImage);
     on('logoResetBtn', 'click', resetLogoSetting);
+    on('logoJumpBtn', 'click', () => {
+      hideModal('infoModal');
+      const box = $('logoBox');
+      if (!box) return;
+      box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const first = box.querySelector('.logo-option');
+      if (first) setTimeout(() => { try { first.focus({ preventScroll: true }); } catch (_) { first.focus(); } }, 300);
+    });
     on('modalSaveBtn', 'click', () => { saveQuoteToHistory(); renderQuoteLists(); });
 
     // PRO 안내 모달 → 라이선스 안내 모달
@@ -1339,6 +1389,7 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
     renderQuoteLists();
     renderPresetList();
 
+    renderLogoControls();
     render(readForm());
   }
 

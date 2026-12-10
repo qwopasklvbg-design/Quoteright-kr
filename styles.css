@@ -911,6 +911,112 @@ input[type="range"] {
   color: var(--text-muted);
 }
 
+/* 메인 '2. 기본 정보' 카드에 놓인 로고 설정 */
+.logo-box-main {
+  margin-top: 4px;
+  margin-bottom: 16px;
+  background: #FBFDFF;
+}
+
+.logo-sample-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+  background: #fff;
+  min-height: 40px;
+  margin-bottom: 10px;
+}
+
+.logo-sample-label {
+  flex: 0 0 auto;
+  font-size: 0.66rem;
+  font-weight: 800;
+  color: var(--text-muted);
+  letter-spacing: 0.02em;
+}
+
+.logo-sample {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  flex: 1 1 auto;
+  color: var(--brand-dark);
+}
+
+.logo-sample strong {
+  min-width: 0;
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: var(--text-strong);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.logo-sample strong.logo-sample-placeholder {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.logo-sample-icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+}
+
+.logo-sample-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.logo-sample-img {
+  flex: 0 0 auto;
+  display: block;
+  max-height: 26px;
+  max-width: 96px;
+  object-fit: contain;
+}
+
+/* 내 정보 모달: 로고는 메인 카드에서 바꾸므로 현재 상태만 요약 */
+.logo-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 11px 13px;
+  margin-top: 14px;
+  background: #FCFDFF;
+}
+
+.logo-summary-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.logo-summary-text strong {
+  font-size: 0.86rem;
+  color: var(--text-strong);
+}
+
+.logo-summary-value {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  word-break: keep-all;
+}
+
+.logo-summary .btn {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
 .backup-box {
   border: 1px dashed var(--brand);
   border-radius: 8px;
