@@ -2229,9 +2229,10 @@ input[type="range"] {
 }
 
 .pricing-table thead th.col-pro {
-  background: var(--brand-light);
+  background: #F1FAF7;
   color: var(--brand-dark);
   border-left: 1px solid #C9E7DF;
+  border-bottom: 1px solid var(--border-strong);
 }
 
 .pricing-table td strong {
