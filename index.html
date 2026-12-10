@@ -19,6 +19,8 @@
       <nav class="header-nav">
         <a href="#calculator">견적 계산기</a>
         <a href="#preview">견적서 미리보기</a>
+        <a href="#pricing">요금제</a>
+        <a href="#faq">FAQ</a>
         <button id="unlockProBtn" class="btn btn-outline btn-sm">⚡ 워터마크 제거 (PRO)</button>
       </nav>
     </div>
@@ -75,6 +77,7 @@
               <span class="preset-name">원고·카피</span>
             </button>
           </div>
+          <p class="field-hint" id="presetHint">UI/UX·상세페이지: 기본 시급 5만 원 + 무료 수정 2회 + 플랫폼 수수료 10%</p>
         </div>
 
         <!-- 2. 내 정보 & 프로젝트 -->
@@ -83,55 +86,99 @@
           <div class="form-row">
             <div class="form-group">
               <label for="bizName">내 상호 / 성명</label>
-              <input type="text" id="bizName" placeholder="예: 스튜디오 여름 / 홍길동">
+              <input type="text" id="bizName" placeholder="예: 스튜디오 여름">
             </div>
             <div class="form-group">
-              <label for="bizContact">연락처 / 이메일</label>
-              <input type="text" id="bizContact" placeholder="010-0000-0000 / email@...">
+              <label for="clientName">클라이언트(고객사)명</label>
+              <input type="text" id="clientName" placeholder="예: (주)알파상사">
             </div>
           </div>
           <div class="form-row">
             <div class="form-group">
-              <label for="clientName">클라이언트(고객사)명</label>
-              <input type="text" id="clientName" placeholder="예: (주)알파상사 / 김담당 님">
+              <label for="bizPhone">연락처</label>
+              <input type="tel" id="bizPhone" placeholder="010-0000-0000">
             </div>
             <div class="form-group">
-              <label for="jobTitle">프로젝트명</label>
-              <input type="text" id="jobTitle" placeholder="예: 브랜드 웹페이지 디자인">
+              <label for="bizEmail">이메일</label>
+              <input type="email" id="bizEmail" placeholder="name@example.com">
             </div>
+          </div>
+          <div class="form-group">
+            <label for="jobTitle">프로젝트명</label>
+            <input type="text" id="jobTitle" placeholder="예: 브랜드 웹페이지 디자인">
           </div>
           <div class="form-group">
             <label for="bizBank">입금 계좌번호 (견적서 하단 표기용)</label>
-            <input type="text" id="bizBank" placeholder="예: 카카오뱅크 3333-01-xxxxxxx (예금주: 홍길동)">
+            <input type="text" id="bizBank" placeholder="예: 카카오뱅크 3333-01-xxxxxxx">
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="quoteNoInput">문서번호 (수정 가능)</label>
+              <input type="text" id="quoteNoInput" placeholder="QR-20261210-01" autocomplete="off" spellcheck="false">
+            </div>
+            <div class="form-group">
+              <label for="validDays">견적 유효기간</label>
+              <select id="validDays">
+                <option value="7">7일</option>
+                <option value="14" selected>14일</option>
+                <option value="30">30일</option>
+              </select>
+            </div>
           </div>
         </div>
 
-        <!-- 3. 작업 시간 및 희망 시급 -->
+        <!-- 3. 견적 산출 방식 (2가지 모드) -->
         <div class="card panel-card">
-          <h3 class="panel-title">3. 작업 시간 및 수정 범위</h3>
-          <div class="form-row">
-            <div class="form-group">
-              <label for="hours">예상 순수 작업 시간 (시간)</label>
-              <input type="number" id="hours" min="1" max="999" step="1">
-            </div>
-            <div class="form-group">
-              <label for="hourlyRate">내 기준 희망 시급 (원)</label>
-              <input type="number" id="hourlyRate" min="10000" step="5000">
-            </div>
+          <h3 class="panel-title">3. 견적 산출 방식</h3>
+          <div class="mode-tabs" role="tablist" aria-label="견적 산출 방식">
+            <button type="button" id="modeTabRate" class="mode-tab is-active" data-mode="rate" role="tab" aria-selected="true">시급 × 시간 기준</button>
+            <button type="button" id="modeTabTarget" class="mode-tab" data-mode="target" role="tab" aria-selected="false">목표 실수령액 직접 입력</button>
           </div>
-          <div class="form-row">
-            <div class="form-group">
-              <label for="revisions">기본 포함 피드백/수정 (회)</label>
-              <input type="number" id="revisions" min="0" max="10" step="1">
+
+          <!-- 모드 A: 시급 × 시간 -->
+          <div class="mode-panel" data-panel="rate">
+            <div class="form-row">
+              <div class="form-group">
+                <label for="hours">예상 순수 작업 시간 (시간)</label>
+                <input type="number" id="hours" min="1" max="999" step="1">
+              </div>
+              <div class="form-group">
+                <label for="hourlyRate">내 기준 희망 시급 (원)</label>
+                <input type="number" id="hourlyRate" min="10000" step="5000">
+              </div>
             </div>
-            <div class="form-group">
-              <label for="revHours">수정 1회당 예상 시간 (시간)</label>
-              <input type="number" id="revHours" min="0.5" max="20" step="0.5">
+            <div class="form-row">
+              <div class="form-group">
+                <label for="revisions">기본 포함 피드백/수정 (회)</label>
+                <input type="number" id="revisions" min="0" max="10" step="1">
+              </div>
+              <div class="form-group">
+                <label for="revHours">수정 1회당 예상 시간 (시간)</label>
+                <input type="number" id="revHours" min="0.5" max="20" step="0.5">
+              </div>
             </div>
+            <p class="field-hint">희망 시급과 총 투입 시간을 곱해 세금·수수료를 역산한 청구액을 계산합니다.</p>
           </div>
-          <div class="form-group">
+
+          <!-- 모드 B: 목표 실수령액 -->
+          <div class="mode-panel" data-panel="target" hidden>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="targetNet">목표 실수령액 (원)</label>
+                <input type="number" id="targetNet" min="0" step="100000" placeholder="예: 3000000">
+              </div>
+              <div class="form-group">
+                <label for="targetHours">예상 투입 시간 (시간)</label>
+                <input type="number" id="targetHours" min="1" max="999" step="1" placeholder="예: 20">
+              </div>
+            </div>
+            <p class="field-hint">세금·수수료·경비를 모두 빼고 통장에 남기고 싶은 금액을 넣으면, 필요한 청구 견적가를 역산합니다. 투입 시간은 실효 시급과 최저시급 손해 진단에 쓰입니다.</p>
+            <div id="targetWarn" class="inline-warn" style="display:none;"></div>
+          </div>
+
+          <div class="form-group" style="margin-top:16px;">
             <label for="directCost">외주 직접비용 (폰트, 유료 에셋, 스튜디오 대여, 출장비 등)</label>
-            <input type="number" id="directCost" min="0" step="10000">
+            <input type="number" id="directCost" min="0" step="10000" placeholder="0">
           </div>
         </div>
 
@@ -161,7 +208,7 @@
           </div>
           <div class="form-group" style="margin-top: 10px;">
             <label for="platformLeadCost">건당 견적 발송비 (숨고캐시 3,500원 등, 원)</label>
-            <input type="number" id="platformLeadCost" min="0" step="500" placeholder="0 (숨고 건당 3,500원 / 상담 시 6,000~7,000원)">
+            <input type="number" id="platformLeadCost" min="0" step="500" placeholder="0 (숨고 건당 3,500원)">
           </div>
         </div>
 
@@ -171,7 +218,7 @@
           <p class="panel-subtitle">클라이언트가 "저희 예산이 이것밖에 없어요"라고 부른 금액을 넣어보세요.</p>
           <div class="form-group">
             <label for="plannedBudget">클라이언트가 제시한 금액 (원)</label>
-            <input type="number" id="plannedBudget" min="0" step="50000">
+            <input type="number" id="plannedBudget" min="0" step="50000" placeholder="0">
           </div>
         </div>
 
@@ -218,14 +265,10 @@
             <button id="copyKakaoBtn" class="btn btn-kakao btn-block">
               <span class="btn-icon">💬</span> 카카오톡 견적 요약 복사
             </button>
-            <div class="btn-duo">
-              <button id="printPdfBtn" class="btn btn-primary">
-                <span class="btn-icon">📄</span> PDF 다운로드 / 인쇄
-              </button>
-              <button class="btn btn-outline" onclick="window.scrollTo({top:0, behavior:'smooth'})">
-                위로 가기
-              </button>
-            </div>
+            <button id="printPdfBtn" class="btn btn-primary btn-block">
+              <span class="btn-icon">📄</span> PDF 저장 / 인쇄
+            </button>
+            <p class="print-hint">인쇄 창에서 'PDF로 저장'을 선택하세요.</p>
           </div>
         </div>
 
@@ -239,12 +282,111 @@
     </div>
   </main>
 
+  <!-- 무료 vs PRO 요금제 -->
+  <section class="pricing-section no-print" id="pricing">
+    <div class="container">
+      <h2 class="section-title">무료로 충분히 써보고, 워터마크만 지우세요</h2>
+      <p class="section-desc">계산·카톡 복사·견적서 작성은 모두 무료입니다. PRO는 PDF 견적서의 워터마크를 없애는 1회 결제 라이선스입니다.</p>
+      <div class="pricing-table-wrap">
+        <table class="pricing-table">
+          <thead>
+            <tr>
+              <th scope="col">항목</th>
+              <th scope="col">무료</th>
+              <th scope="col" class="col-pro">PRO</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">가격</th>
+              <td>0원</td>
+              <td class="col-pro"><strong>9,900원</strong><br><span class="price-note">출시 한정 얼리버드 · 정가 14,900원 (1회 결제)</span></td>
+            </tr>
+            <tr>
+              <th scope="row">견적·실수령 역산 계산</th>
+              <td>무제한</td>
+              <td class="col-pro">무제한</td>
+            </tr>
+            <tr>
+              <th scope="row">카카오톡 견적 요약 복사</th>
+              <td>가능</td>
+              <td class="col-pro">가능</td>
+            </tr>
+            <tr>
+              <th scope="row">견적서 PDF 저장 / 인쇄</th>
+              <td>워터마크 포함</td>
+              <td class="col-pro"><strong>워터마크 제거</strong></td>
+            </tr>
+            <tr>
+              <th scope="row">사용 기간</th>
+              <td>제한 없음</td>
+              <td class="col-pro">제한 없음 (기기 1대 기준)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <button id="pricingProBtn" class="btn btn-primary pricing-cta">⚡ PRO 라이선스 9,900원으로 잠금 해제</button>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="faq-section no-print" id="faq">
+    <div class="container">
+      <h2 class="section-title">자주 묻는 질문</h2>
+      <div class="faq-list">
+        <details class="faq-item">
+          <summary>세금 계산은 어떤 기준인가요?</summary>
+          <div class="faq-body">
+            <p>프리랜서 사업소득 3.3% 원천징수, 일반과세자의 부가세 10% 별도, 면세·간이과세(부가세 없음) 세 가지 기준으로 역산합니다. 플랫폼 수수료 0~25%와 건당 견적 발송비도 함께 반영됩니다.</p>
+            <p>손해 진단은 2026년 최저시급 10,030원을 기준으로 합니다. 실제 신고·납부 금액은 소득 규모와 경비 처리에 따라 달라질 수 있으니 세무사 상담을 함께 권합니다.</p>
+          </div>
+        </details>
+        <details class="faq-item">
+          <summary>PDF 파일은 어떻게 저장하나요?</summary>
+          <div class="faq-body">
+            <p>오른쪽 <strong>PDF 저장 / 인쇄</strong> 버튼을 누르면 인쇄 창이 열립니다. 인쇄 대화상자의 프린터(대상) 항목에서 <strong>'PDF로 저장'</strong>을 고르고 저장을 누르면 됩니다.</p>
+            <p>파일명은 <strong>문서번호_고객사명_견적서</strong>(예: QR-20261210-01_(주)알파상사_견적서)로 자동 지정됩니다. 견적서는 A4 세로 1페이지로 출력됩니다.</p>
+          </div>
+        </details>
+        <details class="faq-item">
+          <summary>PRO 라이선스는 언제, 어떻게 받나요?</summary>
+          <div class="faq-body">
+            <p>입금 계좌(우리은행 1002-158-231418, 예금주 김진우)로 9,900원을 보낸 뒤, 입금자명과 받으실 이메일을 <strong>qwopasklvbg@gmail.com</strong>으로 보내주세요. 확인 후 <strong>QRKR-XXXX-XXXX</strong> 형식의 키를 메일로 발급해 드립니다.</p>
+            <p>받은 키를 상단 '⚡ 워터마크 제거 (PRO)' 버튼의 입력창에 넣고 등록하기를 누르면 바로 활성화됩니다. 키는 이 브라우저에 저장되며, 서버로 전송되지 않습니다.</p>
+          </div>
+        </details>
+        <details class="faq-item">
+          <summary>환불은 어떻게 되나요?</summary>
+          <div class="faq-body">
+            <p><strong>디지털 라이선스 코드 발급 전에는 100% 환불 가능</strong>합니다. 입금 후 키를 받기 전이라면 qwopasklvbg@gmail.com으로 요청해 주세요.</p>
+            <p>라이선스 코드가 발급된 뒤에는 복제 가능한 디지털 상품 특성상 환불이 어렵습니다. 결제 전 무료 버전으로 계산·미리보기를 충분히 확인해 주세요.</p>
+          </div>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- 푸터 -->
+  <footer class="site-footer no-print">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <strong>📋 견적라이트 (QuoteRight KR)</strong>
+        <p>1인 프리랜서·크리에이터를 위한 견적·실수령 역산 도구. 모든 입력값은 내 브라우저에만 저장되고 서버로 전송되지 않습니다.</p>
+      </div>
+      <div class="footer-info">
+        <p><strong>환불 규정</strong> 디지털 라이선스 코드 발급 전 100% 환불 가능 (발급 후 환불 불가)</p>
+        <p><strong>문의</strong> <a href="mailto:qwopasklvbg@gmail.com">qwopasklvbg@gmail.com</a></p>
+        <p class="footer-copy">© 2026 견적라이트. All rights reserved.</p>
+      </div>
+    </div>
+  </footer>
+
   <!-- 프로 언락 모달 -->
   <div id="unlockModal" class="modal-overlay no-print" style="display:none;">
     <div class="modal-card">
       <div class="modal-header">
         <h3>⚡ 견적라이트 PRO 라이선스</h3>
-        <button id="modalClose" class="modal-close-btn">&times;</button>
+        <button id="modalClose" class="modal-close-btn" aria-label="닫기">&times;</button>
       </div>
       <div class="modal-body">
         <p>프로 라이선스를 활성화하면 PDF 견적서 하단의 워터마크가 영구 제거됩니다.</p>
@@ -273,9 +415,13 @@
           <input type="text" id="licenseInput" placeholder="발급받은 라이선스 키 입력" autocomplete="off" spellcheck="false">
           <button id="applyLicense" class="btn btn-primary">등록하기</button>
         </div>
+        <div id="licenseMsg" class="license-msg" role="status" aria-live="polite" style="display:none;"></div>
       </div>
     </div>
   </div>
+
+  <!-- 토스트 -->
+  <div id="toast" class="toast no-print" role="status" aria-live="polite"></div>
 
   <script src="app.js"></script>
 </body>
