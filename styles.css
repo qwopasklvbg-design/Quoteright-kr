@@ -739,6 +739,14 @@ textarea:focus {
   font-size: 1.1rem;
 }
 
+.pro-price small {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
 .pro-hint {
   font-size: 0.8rem;
   color: var(--brand-dark);
@@ -810,7 +818,8 @@ textarea:focus {
 
 .pay-guide strong {
   color: var(--brand-dark);
-  word-break: break-all;
+  overflow-wrap: break-word;
+  word-break: normal;
 }
 
 .btn-mail {
