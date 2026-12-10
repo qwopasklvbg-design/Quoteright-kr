@@ -49,7 +49,6 @@ body {
   font-size: 16px;
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
-  overflow-x: hidden;
 }
 
 h1, h2, h3, h4 {
@@ -151,6 +150,7 @@ a {
 
 .hero-title {
   font-size: 2rem;
+  text-wrap: balance;
   font-weight: 800;
   line-height: 1.38;
   letter-spacing: -0.02em;
@@ -163,6 +163,7 @@ a {
 
 .hero-desc {
   font-size: 1rem;
+  text-wrap: balance;
   color: #475569;
   margin-bottom: 26px;
   line-height: 1.7;
@@ -871,6 +872,10 @@ input[type="range"] {
   white-space: nowrap;
 }
 
+.th-short {
+  display: none;
+}
+
 .sheet-subdesc {
   font-size: 0.75rem;
   color: var(--text-muted);
@@ -1237,6 +1242,7 @@ input[type="range"] {
 
 .section-title {
   font-size: 1.5rem;
+  text-wrap: balance;
   font-weight: 800;
   text-align: center;
   letter-spacing: -0.02em;
@@ -1246,6 +1252,7 @@ input[type="range"] {
 
 .section-desc {
   font-size: 0.92rem;
+  text-wrap: balance;
   color: var(--text-muted);
   text-align: center;
   line-height: 1.65;
@@ -1292,6 +1299,14 @@ input[type="range"] {
   width: 34%;
 }
 
+.pricing-table thead th.col-free {
+  width: 31%;
+}
+
+.pricing-table thead th.col-pro {
+  width: 35%;
+}
+
 .pricing-table tbody th {
   text-align: left;
   font-weight: 700;
@@ -1325,7 +1340,8 @@ input[type="range"] {
   font-size: 0.74rem;
   font-weight: 600;
   color: var(--text-muted);
-  margin-top: 2px;
+  margin-top: 3px;
+  line-height: 1.45;
 }
 
 .pricing-cta {
@@ -1580,7 +1596,27 @@ input[type="range"] {
   }
 
   .stat-pill {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
     padding: 8px 11px;
+  }
+
+  .stat-pill strong {
+    text-align: left;
+  }
+
+  .th-long {
+    display: none;
+  }
+
+  .th-short {
+    display: inline;
+  }
+
+  .footer-brand,
+  .footer-info {
+    flex: 0 0 auto;
   }
 
   /* 견적서 시트: 좁은 화면에서는 단가 열을 숨겨 가로 넘침을 막는다 */

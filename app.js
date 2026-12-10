@@ -168,7 +168,7 @@
     const key = `${now.getFullYear()}${pad2(now.getMonth() + 1)}${pad2(now.getDate())}`;
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem(QUOTENO_KEY) || 'null'); } catch (_) { }
-    if (saved && saved.dayKey === key && saved.no) return saved.no;
+    if (saved && saved.dayKey === key && /^QR-\d{8}-\d{2}$/.test(String(saved.no || ''))) return saved.no;
     const seq = String(Math.floor(Math.random() * 90) + 10);
     const no = `QR-${key}-${seq}`;
     try { localStorage.setItem(QUOTENO_KEY, JSON.stringify({ dayKey: key, no })) } catch (_) { }
@@ -249,8 +249,9 @@
       clientQuote = Math.round(targetNet / (feeRatio * 0.967));
       supplyValue = clientQuote;
       vatAmount = 0;
-      taxWithheld = Math.round(clientQuote * 0.033);
-      actualNet = Math.round(clientQuote * feeRatio - taxWithheld - directCost - platformLeadCost);
+      const payout = clientQuote * feeRatio; // 플랫폼 수수료를 뗀 지급액에 3.3%를 원천징수한다
+      taxWithheld = Math.round(payout * 0.033);
+      actualNet = Math.round(payout - taxWithheld - directCost - platformLeadCost);
     } else if (taxType === 'vat_taxable') {
       // 일반과세자 (세금계산서 발행):
       // 공급가액 = targetNet / feeRatio, 부가세 10% 별도 추가
@@ -287,8 +288,9 @@
     const feeRatio = 1 - (c.platformFee / 100);
     let plannedNet = 0;
     if (c.taxType === 'free_33') {
-      const plannedWithheld = Math.round(planned * 0.033);
-      plannedNet = Math.round(planned * feeRatio - plannedWithheld - c.directCost - c.platformLeadCost);
+      const plannedPayout = planned * feeRatio;
+      const plannedWithheld = Math.round(plannedPayout * 0.033);
+      plannedNet = Math.round(plannedPayout - plannedWithheld - c.directCost - c.platformLeadCost);
     } else if (c.taxType === 'vat_taxable') {
       // 클라이언트가 부른 금액이 VAT 포함인지 별도인지에 따라 다르지만 보통 합계 제시
       const supply = Math.round(planned / 1.1);
@@ -343,12 +345,12 @@
     if (netAmountEl) netAmountEl.textContent = won(c.actualNet);
 
     const effHourlyEl = $('effHourly');
-    if (effHourlyEl) effHourlyEl.textContent = `${won(c.effectiveHourly)}/h`;
+    if (effHourlyEl) effHourlyEl.textContent = `${won(c.effectiveHourly)}/시간`;
 
     const totalHoursEl = $('totalHours');
     if (totalHoursEl) {
       totalHoursEl.textContent = c.mode === 'rate'
-        ? `${hrs(c.totalHours)}시간 (기본 ${hrs(c.hours)}h + 수정 ${c.revisions}회 ${hrs(c.revisionTotalHours)}h)`
+        ? `${hrs(c.totalHours)}시간 (기본 ${hrs(c.hours)}시간 + 수정 ${hrs(c.revisionTotalHours)}시간)`
         : `${hrs(c.totalHours)}시간 (직접 입력)`;
     }
 
@@ -425,8 +427,8 @@
         lines.push(`
           <tr>
             <td>
-              <strong>피드백 및 수정 작업 (기본 포함)</strong>
-              <div class="sheet-subdesc">상호 피드백 반영 및 보완 수정 ${c.revisions}회</div>
+              <strong>피드백 및 수정 작업</strong>
+              <div class="sheet-subdesc">기본 포함 · 보완 수정 ${c.revisions}회</div>
             </td>
             <td class="cell-center">${hrs(c.revisionTotalHours)}시간</td>
             <td class="cell-right col-price">${won(c.hourlyRate)}</td>
@@ -449,8 +451,8 @@
       lines.push(`
           <tr>
             <td>
-              <strong>직접 경비 / 라이선스 및 에셋</strong>
-              <div class="sheet-subdesc">상업용 라이선스·스톡·인프라·출장 실비</div>
+              <strong>직접 경비</strong>
+              <div class="sheet-subdesc">라이선스·스톡·인프라·출장 실비</div>
             </td>
             <td class="cell-center">1건</td>
             <td class="cell-right col-price">${won(c.directCost)}</td>
@@ -487,7 +489,7 @@
         <thead>
           <tr>
             <th class="col-item">항목 및 내역</th>
-            <th class="col-qty">수량 / 시간</th>
+            <th class="col-qty"><span class="th-long">수량 / 시간</span><span class="th-short">수량</span></th>
             <th class="col-price">단가</th>
             <th class="col-amount">금액</th>
           </tr>
@@ -581,7 +583,7 @@
 
     const includeLines = c.mode === 'rate'
       ? [` - 본작업 (${hrs(c.hours)}시간)`, ` - 기본 피드백 및 수정 ${c.revisions}회 포함`]
-      : [` - 총 예상 투입 ${hrs(c.totalHours)}시간 (수정 포함 기준)`];
+      : [` - 총 예상 투입 ${hrs(c.totalHours)}시간`];
 
     const txt = `안녕하세요, ${client}님! ${biz}입니다.
 의뢰해 주신 [${title}] 견적 안내드립니다.
