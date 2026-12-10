@@ -8,8 +8,33 @@
   /* ------------------------- 상수 ------------------------- */
   const STORE_KEY = 'quoteright_kr.v1';
   const LICENSE_KEY = 'quoteright_kr.license';
-  const DEMO_KEY = 'PRO-KR-2026';
   const MIN_WAGE_2026 = 10030; // 2026년 최저시급 (원)
+
+  // 발급된 PRO 라이선스 키(QRKR-XXXX-XXXX) 20개의 SHA-256 해시.
+  // 원본 키는 공개 저장소에 두지 않고 발급자만 따로 보관한다.
+  const LICENSE_HASHES = [
+    '84e24931d4edfce8ab4a593035236b2b6d4691ef33a927ee8fdf9d1a4a28c526',
+    '5da0d35021122db11a375279174c5913530264d26f59b63b276914e6eb871e56',
+    'b7e35063dbbcf15fb1ebbb41a25ba7111ccbd445891c1acd364855084bd57f66',
+    'c2e9dbb76868de1291e22b2f96c81a09f4dbd9c2b72418eca38a3aba1c96b179',
+    'd506dc94702c78add6ed86d6c82d08ff41eac9996317ba5dc05787d55c120dda',
+    '3af5a6dc3ec82da0a300027c3856a581b8e6e86db765b993a67c23dd39b87f7a',
+    'bd1ecdcdd872ead0e55dd4e9ddbaa5922090e8cd85143abb1b7a3d87c5e9aa0a',
+    'c079bc090b1c8fd1630fdc4db6cc6ba7cca7cc0f4dc2bf924763e7ac19de9109',
+    '39593c0de36aa443f9c3bde2c3ce52dde2168c418840e6f23bd395d90413be5f',
+    '57400fa2fc05f1ff843c378d8cf74176fbbf6e9012257fafe288d27143072b9e',
+    '8951b296f7b189d13d995300f4ccd20523afe1928fb95d0e2a09f44149169aeb',
+    '939085744b7dbfa16eb28502e675797094891313b5544a4a5ac4018169c81911',
+    '3676ebc2cf452c777016b4a53f26ffd267b32a015f447542dfc06d994341a339',
+    'a9343bba4688cd0b48aa0e92b5af98c64b80926130247e2ed731155faa72e024',
+    'ce0f988d02a18c6a86130d99494c189242eeebfcd9f323824880ecbed7451970',
+    'e2508f1f25ecf658db47646d61078b443b996554722dfe7bb39e54e672c32868',
+    'd283918b47f64ad12197d5551167051befee9911c36b3301b5f55a8cc260c316',
+    'db69815e8f76c35ba72f4330574259e8bc4a9fd41002c834b2e9e418d57c2ceb',
+    'f087b7cc4338c958f713ecdfb3a3c4a2a1949e3278c95aca5f1fed7ebd656d16',
+    'a1df622eac8cba1ca55d001cdb02ef18d6a74d3004748a70243c84d20689cdf0'
+  ];
+  const PAY_ACCOUNT = '1002-158-231418';
   const VALID_DAYS = 14;
 
   const FIELDS = [
@@ -97,6 +122,29 @@
   const won = (n) => `${Math.round(Number.isFinite(n) ? n : 0).toLocaleString('ko-KR')}원`;
   const hrs = (n) => (n % 1 === 0 ? String(n) : n.toFixed(1));
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  /* ------------------------- 라이선스 검증 (SHA-256) ------------------------- */
+  // 입력 키를 정규화(공백 제거 + 대문자)한 뒤 해시로만 비교한다. 원본 키는 코드에 없다.
+  const normLicense = (v) => String(v || '').replace(/\s+/g, '').toUpperCase();
+
+  async function sha256Hex(text) {
+    const data = new TextEncoder().encode(text);
+    const buf = await crypto.subtle.digest('SHA-256', data);
+    return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  async function isValidLicense(raw) {
+    const key = normLicense(raw);
+    if (!key) return false;
+    // crypto.subtle 은 HTTPS(localhost 포함)에서만 제공된다. github.io Pages 는 HTTPS라 항상 사용 가능.
+    if (!(window.crypto && window.crypto.subtle)) return false;
+    try {
+      const hex = await sha256Hex(key);
+      return LICENSE_HASHES.indexOf(hex) !== -1;
+    } catch (_) {
+      return false;
+    }
+  }
 
   function getQuoteNumber() {
     const now = new Date();
@@ -440,11 +488,20 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
     quoteStamp = `${now.getFullYear()}년 ${now.getMonth() + 1}월 ${now.getDate()}일`;
     quoteNo = getQuoteNumber();
 
-    // 로컬 스토리지 라이선스 확인
-    try {
-      const lic = localStorage.getItem(LICENSE_KEY);
-      if (lic === DEMO_KEY || lic === 'PRO') isPro = true;
-    } catch (_) {}
+    // 로컬 스토리지 라이선스 확인 (해시 검증은 비동기라 확인되는 대로 다시 렌더링)
+    let savedLicense = null;
+    try { savedLicense = localStorage.getItem(LICENSE_KEY); } catch (_) {}
+    if (savedLicense) {
+      isValidLicense(savedLicense).then((ok) => {
+        if (ok) {
+          isPro = true;
+          render(readForm());
+        } else {
+          // 검증을 통과하지 못한 값(구버전 테스트 키 등)은 여기서 제거된다.
+          try { localStorage.removeItem(LICENSE_KEY); } catch (_) {}
+        }
+      });
+    }
 
     // 기본값 로드
     let saved = {};
@@ -524,16 +581,49 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
       });
     }
     if (applyLicense && licenseInput) {
-      applyLicense.addEventListener('click', () => {
-        const val = licenseInput.value.trim();
-        if (val === DEMO_KEY || val.startsWith('KR-')) {
+      applyLicense.addEventListener('click', async () => {
+        const val = normLicense(licenseInput.value);
+        if (!val) {
+          alert('라이선스 키를 입력해 주세요.');
+          return;
+        }
+        const prevLabel = applyLicense.textContent;
+        applyLicense.disabled = true;
+        applyLicense.textContent = '확인 중…';
+        const ok = await isValidLicense(val);
+        applyLicense.disabled = false;
+        applyLicense.textContent = prevLabel;
+        if (ok) {
           isPro = true;
           try { localStorage.setItem(LICENSE_KEY, val); } catch (_) {}
           alert('프로 라이선스가 활성화되었습니다! 워터마크가 제거되었습니다.');
           modal.style.display = 'none';
+          licenseInput.value = '';
           render(readForm());
         } else {
-          alert('유효하지 않은 라이선스 키입니다.');
+          alert('유효하지 않은 라이선스 키입니다.\n결제 후 받으신 QRKR-XXXX-XXXX 형식 키를 정확히 입력해 주세요.');
+        }
+      });
+      licenseInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') applyLicense.click();
+      });
+    }
+
+    // 계좌번호 원클릭 복사
+    const copyAccountBtn = $('copyAccountBtn');
+    if (copyAccountBtn) {
+      copyAccountBtn.addEventListener('click', () => {
+        const done = () => {
+          const prev = copyAccountBtn.textContent;
+          copyAccountBtn.textContent = '복사 완료 ✓';
+          setTimeout(() => { copyAccountBtn.textContent = prev; }, 1600);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(PAY_ACCOUNT).then(done).catch(() => {
+            prompt('아래 계좌번호를 복사하세요:', PAY_ACCOUNT);
+          });
+        } else {
+          prompt('아래 계좌번호를 복사하세요:', PAY_ACCOUNT);
         }
       });
     }

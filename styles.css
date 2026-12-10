@@ -706,6 +706,8 @@ textarea:focus {
 
 .modal-body {
   padding: 24px;
+  max-height: calc(100vh - 170px);
+  overflow-y: auto;
 }
 
 .pro-pricing-box {
@@ -743,10 +745,90 @@ textarea:focus {
   font-weight: 600;
 }
 
+/* 입금 계좌 안내 박스 */
+.pay-box {
+  background: #F7FAFC;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px 16px;
+  text-align: left;
+}
+
+.pay-box-title {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  letter-spacing: 0.2px;
+  margin-bottom: 8px;
+}
+
+.pay-account-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pay-bank {
+  background: var(--brand);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 4px;
+}
+
+.pay-account-no {
+  font-size: 1.02rem;
+  letter-spacing: 0.3px;
+  color: #1A202C;
+  font-variant-numeric: tabular-nums;
+}
+
+.btn-xs {
+  padding: 3px 9px;
+  font-size: 0.72rem;
+  border-radius: 5px;
+  min-height: 0;
+  line-height: 1.4;
+}
+
+.pay-holder {
+  font-size: 0.8rem;
+  color: var(--text-main);
+  margin-top: 4px;
+}
+
+.pay-guide {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+  margin: 10px 0 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border);
+}
+
+.pay-guide strong {
+  color: var(--brand-dark);
+  word-break: break-all;
+}
+
+.btn-mail {
+  font-size: 0.85rem;
+  padding: 9px 12px;
+  text-decoration: none;
+}
+
 .license-input-wrap {
   display: flex;
   gap: 8px;
   margin-top: 16px;
+  flex-wrap: wrap;
+}
+
+.license-input-wrap input {
+  flex: 1 1 180px;
+  min-width: 0;
 }
 
 /* ---------------- 인쇄 전용 스타일 ---------------- */
