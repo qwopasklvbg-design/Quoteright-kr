@@ -18,6 +18,7 @@
   --success-light: #F0FFF4;
   --bg: #F7FAFC;
   --card-bg: #FFFFFF;
+  --sheet-header-bg: #14532D;
   --text-main: #2D3748;
   --text-strong: #1A202C;
   --text-muted: #64748B;
@@ -176,6 +177,11 @@ a {
   word-break: keep-all;
 }
 
+/* 금액은 쉼표 뒤에서 절대 끊기지 않는다 (700, 000원 방지) */
+.amt {
+  white-space: nowrap;
+}
+
 .hero-features {
   display: flex;
   flex-wrap: wrap;
@@ -233,10 +239,20 @@ a {
   background: #FCFDFF;
 }
 
+/* 5개 칩: 1줄 3개 + 2줄 2개로 나눠 마지막 칩이 혼자 떨어지지 않게 한다 */
 .preset-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 10px;
+}
+
+.preset-grid .preset-btn {
+  grid-column: span 2;
+}
+
+.preset-grid .preset-btn:nth-child(4),
+.preset-grid .preset-btn:nth-child(5) {
+  grid-column: span 3;
 }
 
 .preset-btn {
@@ -252,10 +268,6 @@ a {
   font-family: inherit;
   color: var(--text-main);
   transition: border-color 0.15s, background 0.15s;
-}
-
-.preset-btn:last-child {
-  grid-column: 1 / -1;
 }
 
 .preset-btn:hover {
@@ -941,14 +953,15 @@ input[type="range"] {
   background: #FBFDFF;
 }
 
+/* 견적서 상단 헤더(#14532D)와 똑같은 색으로 보여 주는 WYSIWYG 미리보기 */
 .logo-sample-row {
   display: flex;
   align-items: center;
   gap: 10px;
   padding: 7px 10px;
-  border: 1px dashed var(--border);
+  border: 1px solid #0F3F23;
   border-radius: 8px;
-  background: #fff;
+  background: var(--sheet-header-bg);
   min-height: 40px;
   margin-bottom: 10px;
 }
@@ -957,7 +970,7 @@ input[type="range"] {
   flex: 0 0 auto;
   font-size: 0.66rem;
   font-weight: 800;
-  color: var(--text-muted);
+  color: rgba(255, 255, 255, 0.72);
   letter-spacing: 0.02em;
 }
 
@@ -967,21 +980,21 @@ input[type="range"] {
   gap: 7px;
   min-width: 0;
   flex: 1 1 auto;
-  color: var(--brand-dark);
+  color: #fff;
 }
 
 .logo-sample strong {
   min-width: 0;
   font-size: 0.92rem;
   font-weight: 800;
-  color: var(--text-strong);
+  color: #fff;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .logo-sample strong.logo-sample-placeholder {
-  color: var(--text-muted);
+  color: rgba(255, 255, 255, 0.64);
   font-weight: 600;
 }
 
@@ -1001,6 +1014,9 @@ input[type="range"] {
   max-height: 26px;
   max-width: 96px;
   object-fit: contain;
+  background: #fff;
+  border-radius: 4px;
+  padding: 2px 4px;
 }
 
 /* 내 정보 모달: 로고는 메인 카드에서 바꾸므로 현재 상태만 요약 */
@@ -1038,6 +1054,95 @@ input[type="range"] {
 .logo-summary .btn {
   flex: 0 0 auto;
   white-space: nowrap;
+}
+
+/* 내 정보 모달: 지금 고른 로고 모양을 그대로 보여 주는 칩 */
+.logo-summary-preview {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 6px;
+  border-radius: 7px;
+  background: var(--sheet-header-bg);
+  color: #fff;
+}
+
+.logo-summary-preview svg {
+  width: 20px;
+  height: 20px;
+}
+
+.logo-summary-preview img {
+  display: block;
+  max-width: 46px;
+  max-height: 24px;
+  object-fit: contain;
+  background: #fff;
+  border-radius: 3px;
+  padding: 1px 3px;
+}
+
+.logo-summary-glyph {
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.logo-summary-hint {
+  font-size: 0.73rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+  margin-top: 6px;
+  word-break: keep-all;
+}
+
+.logo-summary-hint strong {
+  color: var(--brand-dark);
+}
+
+/* 업로드 후 버튼 역할 안내 + PRO 로고 제한 사전 표기 */
+.logo-action-note {
+  font-size: 0.71rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+  word-break: keep-all;
+}
+
+.logo-action-note strong {
+  color: var(--text-strong);
+}
+
+.logo-limit-note {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+  margin-top: 10px;
+  word-break: keep-all;
+}
+
+.logo-limit-note strong {
+  color: var(--brand-dark);
+}
+
+.pro-limits {
+  font-size: 0.77rem;
+  line-height: 1.55;
+  color: #3F5D57;
+  background: #F2FAF7;
+  border: 1px solid var(--brand-line);
+  border-radius: 7px;
+  padding: 9px 11px;
+  margin: 0 0 6px;
+  word-break: keep-all;
+}
+
+.pro-limits strong {
+  color: var(--brand-dark);
+  margin-right: 3px;
 }
 
 /* 내 정보 폼 안에서는 앞선 행의 아래 여백(14px)이 간격을 맡는다 */
@@ -1388,9 +1493,14 @@ input[type="range"] {
   justify-content: space-between;
   align-items: flex-start;
   gap: 16px;
-  border-bottom: 2px solid var(--text-strong);
-  padding-bottom: 22px;
+  background: var(--sheet-header-bg);
+  border-bottom: none;
+  border-radius: 8px;
+  padding: 22px 22px 20px;
   margin-bottom: 22px;
+  color: #fff;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
 }
 
 .sheet-biz {
@@ -1410,10 +1520,10 @@ input[type="range"] {
 .sheet-logo-icon {
   width: 46px;
   height: 46px;
-  background: var(--brand-light);
-  border: 1px solid var(--brand-line);
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.28);
   border-radius: 10px;
-  color: var(--brand);
+  color: #fff;
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
 }
@@ -1431,6 +1541,9 @@ input[type="range"] {
   max-height: 56px;
   object-fit: contain;
   display: block;
+  background: #fff;
+  border-radius: 5px;
+  padding: 3px 5px;
 }
 
 .sheet-biz-info {
@@ -1442,11 +1555,12 @@ input[type="range"] {
   font-weight: 800;
   letter-spacing: -0.01em;
   word-break: keep-all;
+  color: #fff;
 }
 
 .sheet-biz-contact {
   font-size: 0.8rem;
-  color: var(--text-muted);
+  color: rgba(255, 255, 255, 0.82);
   line-height: 1.5;
   word-break: break-all;
 }
@@ -1454,14 +1568,14 @@ input[type="range"] {
 .sheet-contact-label {
   display: inline-block;
   min-width: 42px;
-  color: #94A3B8;
+  color: rgba(255, 255, 255, 0.58);
   font-weight: 600;
 }
 
 .sheet-meta {
   text-align: right;
   font-size: 0.8rem;
-  color: #475569;
+  color: rgba(255, 255, 255, 0.82);
   flex: 0 0 auto;
   line-height: 1.65;
 }
@@ -1470,7 +1584,7 @@ input[type="range"] {
   font-size: 1.7rem;
   font-weight: 900;
   letter-spacing: 5px;
-  color: var(--text-strong);
+  color: #fff;
   margin-bottom: 6px;
   white-space: nowrap;
 }
@@ -1681,12 +1795,24 @@ input[type="range"] {
   top: 46%;
   left: 50%;
   transform: translate(-50%, -50%) rotate(-30deg);
-  font-size: 3.2rem;
+  font-size: 2.6rem;
   font-weight: 900;
-  color: rgba(14, 124, 102, 0.08);
+  color: rgba(14, 124, 102, 0.055);
   pointer-events: none;
   white-space: nowrap;
-  letter-spacing: 6px;
+  letter-spacing: 4px;
+  z-index: 0;
+}
+
+/* 워터마크는 표·금액 뒤에 깔려 숫자를 절대 가리지 않는다 */
+.quote-paper > * {
+  position: relative;
+  z-index: 1;
+}
+
+.quote-paper > .sheet-watermark {
+  position: absolute;
+  z-index: 0;
 }
 
 /* ---------------- 모달 ---------------- */
@@ -1711,6 +1837,48 @@ input[type="range"] {
   max-width: 440px;
   overflow: hidden;
   box-shadow: var(--shadow-pop);
+  position: relative;
+}
+
+/* 긴 모달: 아래로 더 볼 내용이 있으면 하단 페이드 + 스크롤 힌트 */
+.modal-card::after {
+  content: "";
+  position: absolute;
+  left: 1px;
+  right: 1px;
+  bottom: 1px;
+  height: 54px;
+  background: linear-gradient(rgba(255, 255, 255, 0), #fff 82%);
+  border-bottom-left-radius: 12px;
+  border-bottom-right-radius: 12px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+.modal-card::before {
+  content: "⌄ 아래로 스크롤";
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  transform: translateX(-50%);
+  background: rgba(20, 83, 45, 0.92);
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  padding: 3px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+  z-index: 3;
+}
+
+.modal-card.is-scrollable::after,
+.modal-card.is-scrollable::before {
+  opacity: 1;
 }
 
 .modal-header {
@@ -1919,22 +2087,38 @@ input[type="range"] {
   font-weight: 700;
 }
 
+/* 금액이 들어간 요소는 줄바꿈을 막아 700, 000원처럼 끊기지 않게 한다 */
+.summary-main-val,
+.summary-sub-val,
+.diag-target,
+.diag-diff,
+.sheet-sum-row strong,
+.sheet-sum-total em,
+.cell-right,
+.price-note,
+.pricing-table td strong,
+.quote-row-meta strong,
+.pro-price strong,
+.pro-price del {
+  white-space: nowrap;
+}
+
 /* ---------------- 토스트 ---------------- */
 .toast {
   position: fixed;
   left: 50%;
-  bottom: 28px;
-  transform: translate(-50%, 16px);
+  top: 70px;
+  transform: translate(-50%, -12px);
   background: #10241F;
   color: #F1F7F5;
   font-size: 0.88rem;
   font-weight: 600;
   line-height: 1.45;
-  padding: 12px 20px;
+  padding: 11px 20px;
   border-radius: 999px;
   box-shadow: 0 10px 24px rgba(8, 24, 20, 0.28);
   z-index: 1200;
-  max-width: calc(100vw - 32px);
+  max-width: min(560px, calc(100vw - 32px));
   text-align: center;
   opacity: 0;
   visibility: hidden;
@@ -1999,6 +2183,7 @@ input[type="range"] {
   border-bottom: 1px solid var(--border);
   line-height: 1.5;
   word-break: keep-all;
+  vertical-align: middle;
 }
 
 .pricing-table thead th {
@@ -2040,11 +2225,13 @@ input[type="range"] {
   background: #F1FAF7;
   color: var(--brand-dark);
   font-weight: 700;
+  border-left: 1px solid #C9E7DF;
 }
 
 .pricing-table thead th.col-pro {
   background: var(--brand-light);
   color: var(--brand-dark);
+  border-left: 1px solid #C9E7DF;
 }
 
 .pricing-table td strong {
@@ -2052,7 +2239,7 @@ input[type="range"] {
 }
 
 .price-note {
-  display: inline-block;
+  display: block;
   font-size: 0.74rem;
   font-weight: 600;
   color: var(--text-muted);
@@ -2060,13 +2247,23 @@ input[type="range"] {
   line-height: 1.45;
 }
 
-.price-note-a,
-.price-note-b {
-  display: block;
+.pro-price-line {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  flex-wrap: nowrap;
 }
 
-.pricing-table td.col-pro .price-note {
-  display: block;
+.price-badge {
+  display: inline-block;
+  background: #FDE8E8;
+  color: #B42318;
+  font-size: 0.62rem;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 10px;
+  line-height: 1.4;
 }
 
 .pricing-cta {
@@ -2352,8 +2549,9 @@ input[type="range"] {
   .sheet-header {
     flex-direction: column;
     gap: 14px;
-    padding-bottom: 16px;
+    padding: 16px 16px 15px;
     margin-bottom: 18px;
+    border-radius: 7px;
   }
 
   .sheet-meta {
@@ -2401,8 +2599,8 @@ input[type="range"] {
   }
 
   .sheet-watermark {
-    font-size: 2.1rem;
-    letter-spacing: 3px;
+    font-size: 1.9rem;
+    letter-spacing: 2px;
   }
 
   .sheet-footer {
@@ -2453,17 +2651,14 @@ input[type="range"] {
     width: 51%;
   }
 
-  /* PRO 가격 셀: 가격과 얼리버드 문구를 한 줄에 붙여 2줄로 단정하게 */
+  /* PRO 가격 셀: 테이블 셀 정렬을 유지해 테두리·행 배경이 어긋나지 않게 */
   .pricing-table td.col-pro {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    align-items: baseline;
-    column-gap: 4px;
+    line-height: 1.4;
   }
 
   .pricing-table td.col-pro .price-note {
-    display: contents;
+    display: block;
+    margin-top: 2px;
   }
 
   .pricing-table td strong {
@@ -2472,6 +2667,11 @@ input[type="range"] {
 
   .price-note {
     font-size: 0.68rem;
+  }
+
+  .price-badge {
+    font-size: 0.58rem;
+    padding: 1px 5px;
   }
 
   .pricing-cta {
@@ -2500,8 +2700,9 @@ input[type="range"] {
 
   .toast {
     font-size: 0.82rem;
-    padding: 11px 16px;
-    bottom: 18px;
+    padding: 10px 16px;
+    top: 61px;
+    bottom: auto;
   }
 }
 
@@ -2588,6 +2789,18 @@ input[type="range"] {
     gap: 4px;
   }
 
+  .preset-grid {
+    gap: 8px;
+  }
+
+  .preset-btn {
+    padding: 10px 5px;
+  }
+
+  .preset-name {
+    font-size: 0.78rem;
+  }
+
   .logo-icon-btn {
     font-size: 0.6rem;
     padding: 7px 1px 5px;
@@ -2630,6 +2843,11 @@ input[type="range"] {
     padding: 0;
     max-width: 100%;
     min-height: auto;
+  }
+
+  .sheet-header {
+    border-radius: 0;
+    padding: 16px 18px 15px;
   }
 
   .sheet-table .col-price,

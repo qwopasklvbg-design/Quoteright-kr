@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>견적라이트 (QuoteRight) — 1인 프리랜서 외주 견적·실수령 역산기</title>
   <meta name="description" content="외주 맡고 후회하지 마세요. 비사업자 3.3% 원천징수와 일반과세자 부가세 10%를 구분해 역산하고, 플랫폼 수수료와 추가 수정까지 반영한 적정 견적서를 60초 만에 카톡과 PDF로 만듭니다.">
-  <link rel="stylesheet" href="styles.css?v=20261210f">
+  <link rel="stylesheet" href="styles.css?v=20261210g">
 </head>
 <body>
   <!-- 헤더 / 내비 -->
@@ -32,10 +32,10 @@
       <span class="hero-eyebrow">🇰🇷 1인 프리랜서·크리에이터를 위한 실수령 역산기</span>
       <h1 class="hero-title">
         "100만 원짜리 일,<br>
-        <span class="text-nowrap">실수령은 <span class="text-danger">70만 원입니까?</span>"</span>
+        <span class="text-nowrap">실수령은&nbsp;<span class="text-danger">70만&nbsp;원입니까?</span>"</span>
       </h1>
       <p class="hero-desc">
-        3.3% 원천징수(비사업자)부터 부가세 <span class="text-nowrap">10%(일반과세자)</span>, 플랫폼 수수료, 추가 수정까지. 목표 실수령액을 넣으면 세금과 수수료를 역산한 <strong>청구 견적가</strong>를 바로 알려드립니다. <strong>카톡 견적 요약</strong>과 <strong>PDF 견적서</strong>까지 한 번에.
+        3.3% 원천징수(비사업자)부터 <span class="text-nowrap">부가세&nbsp;10%(일반과세자)</span>, 플랫폼 수수료, 추가 수정까지. 목표 실수령액을 넣으면 세금과 수수료를 역산한 <strong>청구 견적가</strong>를 바로 알려드립니다. <strong>카톡 견적 요약</strong>과 <strong>PDF 견적서</strong>까지 한 번에.
       </p>
       <div class="hero-features">
         <span>✓ 회원가입 없음</span>
@@ -139,15 +139,17 @@
             <div class="logo-upload" id="logoUploadBox" hidden>
               <img id="logoPreview" class="logo-preview" alt="업로드한 로고 미리보기" hidden>
               <div class="logo-upload-actions">
-                <label class="btn btn-outline btn-xs file-btn" for="logoFileInput">이미지 선택</label>
+                <label class="btn btn-outline btn-xs file-btn" for="logoFileInput" id="logoFileLabel">이미지 선택</label>
                 <input type="file" id="logoFileInput" accept="image/png,image/jpeg,image/webp" hidden>
-                <button type="button" id="logoClearBtn" class="btn btn-ghost btn-xs" disabled>로고 지우기</button>
+                <button type="button" id="logoClearBtn" class="btn btn-ghost btn-xs" disabled title="업로드한 로고 이미지만 지우고, 선택한 방식은 상호명만 표시로 돌아갑니다">로고 지우기</button>
               </div>
               <p class="logo-upload-status" id="logoUploadStatus"></p>
+              <p class="logo-action-note"><strong>이미지 교체</strong>는 지금 로고를 새 파일로 바꾸고, <strong>로고 지우기</strong>는 업로드한 이미지만 삭제합니다. 아이콘까지 포함해 처음 상태로 되돌리려면 아래 <strong>상호명만으로 초기화</strong>를 누르세요.</p>
             </div>
+            <p class="logo-limit-note">PRO 이미지 로고: <strong>PNG·JPG·WebP</strong> 파일을 <strong>가로세로 512px·100KB 이하</strong>로 자동 변환해 저장</p>
             <div class="logo-box-foot">
-              <button type="button" id="logoResetBtn" class="btn btn-ghost btn-xs">로고 설정 초기화</button>
-              <span class="logo-box-foot-hint">기본값은 ‘상호명만’입니다</span>
+              <button type="button" id="logoResetBtn" class="btn btn-ghost btn-xs">상호명만으로 초기화</button>
+              <span class="logo-box-foot-hint">방식·아이콘·이미지를 기본값 ‘상호명만’으로</span>
             </div>
             <div id="logoMsg" class="license-msg" role="status" aria-live="polite" style="display:none;"></div>
           </div>
@@ -364,52 +366,52 @@
             <tr>
               <th scope="row">가격</th>
               <td class="col-free">0원</td>
-              <td class="col-pro"><strong>9,900원</strong><span class="price-note"><span class="price-note-a">출시 한정 얼리버드</span><span class="price-note-b">정가 14,900원 (1회 결제)</span></span></td>
+              <td class="col-pro"><span class="pro-price-line"><strong>9,900원</strong><span class="price-badge">얼리버드</span></span><span class="price-note">정가 14,900원 (1회 결제)</span></td>
             </tr>
             <tr>
-              <th scope="row">견적·실수령 역산 계산</th>
+              <th scope="row">견적·실수령 계산</th>
               <td class="col-free">무제한</td>
               <td class="col-pro">무제한</td>
             </tr>
             <tr>
-              <th scope="row">카카오톡 견적 요약 복사</th>
+              <th scope="row">카톡 견적 요약 복사</th>
               <td class="col-free">가능</td>
               <td class="col-pro">가능</td>
             </tr>
             <tr>
-              <th scope="row">견적서 PDF 저장 / 인쇄</th>
+              <th scope="row">PDF 저장 / 인쇄</th>
               <td class="col-free">워터마크 포함</td>
               <td class="col-pro"><strong>워터마크 제거</strong></td>
             </tr>
             <tr>
-              <th scope="row">내 정보 고정 · 새 견적 시작</th>
+              <th scope="row">내 정보 고정 · 새 견적</th>
               <td class="col-free">가능</td>
               <td class="col-pro">가능</td>
             </tr>
             <tr>
-              <th scope="row">견적서 상호 로고</th>
-              <td class="col-free">상호명만 · 업종 아이콘 5종</td>
-              <td class="col-pro"><strong>본인 로고 이미지 업로드</strong></td>
+              <th scope="row">상호 로고</th>
+              <td class="col-free">상호명 · 아이콘 5종</td>
+              <td class="col-pro"><strong>내 로고 업로드</strong></td>
             </tr>
             <tr>
-              <th scope="row">견적 저장 · 불러와 복제</th>
+              <th scope="row">견적 저장 · 복제</th>
               <td class="col-free">최근 1건</td>
-              <td class="col-pro"><strong>히스토리 최대 50건</strong></td>
+              <td class="col-pro"><strong>히스토리 50건</strong></td>
             </tr>
             <tr>
               <th scope="row">맞춤 단가 프리셋</th>
               <td class="col-free">1개</td>
-              <td class="col-pro">여러 개 저장 · 원클릭 적용</td>
+              <td class="col-pro">여러 개·원클릭</td>
             </tr>
             <tr>
-              <th scope="row">JSON 백업 / 불러오기</th>
+              <th scope="row">JSON 백업</th>
               <td class="col-free">—</td>
-              <td class="col-pro"><strong>가능 (기기 이동)</strong></td>
+              <td class="col-pro"><strong>가능(기기 이동)</strong></td>
             </tr>
             <tr>
               <th scope="row">사용 기간</th>
               <td class="col-free">제한 없음</td>
-              <td class="col-pro">제한 없음 (기기 1대 기준)</td>
+              <td class="col-pro">제한 없음(1대)</td>
             </tr>
           </tbody>
         </table>
@@ -488,11 +490,12 @@
         <p>프로 라이선스를 활성화하면 PDF 견적서의 워터마크 제거와 함께 견적을 여러 건 보관하고 다시 쓸 수 있습니다.</p>
         <ul class="pro-feature-list">
           <li>PDF 견적서 워터마크 영구 제거</li>
-          <li>견적서에 내 로고 이미지 업로드 (PNG·JPG·WebP 자동 리사이즈)</li>
+          <li>견적서에 내 로고 이미지 업로드 (PNG·JPG·WebP)</li>
           <li>견적 히스토리 최대 50건 저장 · 불러와 복제 · 개별 삭제</li>
           <li>맞춤 단가 프리셋 여러 개 저장 · 원클릭 적용</li>
           <li>내 정보 · 프리셋 · 히스토리 JSON 백업 / 불러오기 (기기 이동)</li>
         </ul>
+        <p class="pro-limits"><strong>로고 업로드 제한</strong> PNG·JPG·WebP 파일, 가로세로 512px·100KB 이하로 자동 변환해 저장합니다. 결제 전에 미리 확인하세요.</p>
         <div class="pro-pricing-box">
           <span class="pro-badge">출시 한정 얼리버드</span>
           <div class="pro-price">
@@ -636,14 +639,16 @@
             </div>
           </div>
 
-          <!-- 견적서 상호 로고: 현재 상태 요약 + 메인 '2. 기본 정보' 카드로 이동 -->
+          <!-- 견적서 상호 로고: 현재 고른 모양 그대로 미리보기 + 메인 '2. 기본 정보' 카드에서 변경 -->
           <div class="logo-summary">
+            <span class="logo-summary-preview" id="logoSummaryPreview" aria-hidden="true"></span>
             <div class="logo-summary-text">
               <strong>견적서 상호 로고</strong>
               <span class="logo-summary-value" id="logoSummaryValue">상호명만</span>
             </div>
             <button type="button" id="logoJumpBtn" class="btn btn-outline btn-xs">2. 기본 정보에서 변경</button>
           </div>
+          <p class="logo-summary-hint">지금 고른 모양 그대로 견적서 상단에 찍힙니다. 로고는 <strong>2. 기본 정보</strong> 카드의 ‘견적서 상호 로고’에서 바로 바꿀 수 있습니다.</p>'
 
           <div class="info-actions">
             <button type="submit" id="infoSaveBtn" class="btn btn-primary">내 정보 저장</button>
@@ -680,7 +685,7 @@
         <ul class="pro-feature-list">
           <li>견적 히스토리 최대 50건 저장 · 복제 · 개별 삭제</li>
           <li>맞춤 단가 프리셋 여러 개 저장 · 원클릭 적용</li>
-          <li>견적서에 내 로고 이미지 업로드</li>
+          <li>견적서에 내 로고 이미지 업로드 (PNG·JPG·WebP · 512px·100KB 이하 자동 변환)</li>
           <li>내 정보 · 프리셋 · 히스토리 JSON 백업 / 불러오기</li>
           <li>PDF 견적서 워터마크 제거</li>
         </ul>
@@ -693,6 +698,6 @@
   <!-- 토스트 -->
   <div id="toast" class="toast no-print" role="status" aria-live="polite"></div>
 
-  <script src="app.js?v=20261210f"></script>
+  <script src="app.js?v=20261210g"></script>
 </body>
 </html>

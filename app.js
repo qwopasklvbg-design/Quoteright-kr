@@ -190,6 +190,8 @@
   const hrs = (n) => (Number.isInteger(n) ? String(n) : String(Math.round(n * 10) / 10));
   const pad2 = (n) => String(n).padStart(2, '0');
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  // 이미 이스케이프된 문장 안의 금액(700,000원)을 줄바꿈되지 않는 조각으로 감싼다.
+  const nowrapAmounts = (text) => String(text).replace(/(\d[\d,]*원)/g, '<span class="amt">$1</span>');
   const safeFileName = (s) => String(s).replace(/[\\/:*?"<>|\r\n\t]/g, '').trim();
 
   /* ------------------------- 라이선스 검증 (SHA-256) ------------------------- */
@@ -461,10 +463,10 @@
       if (c.mode === 'target' && c.totalHours > 0 && c.desiredNet > 0) {
         if (c.effectiveHourly < MIN_WAGE_2026) {
           targetWarn.className = 'inline-warn is-loss';
-          targetWarn.innerHTML = `실효 시급 <strong>${won(c.effectiveHourly)}</strong> — 2026년 최저시급 ${won(MIN_WAGE_2026)}보다 <strong>${won(MIN_WAGE_2026 - c.effectiveHourly)}</strong> 낮습니다. 목표 실수령액을 올리거나 투입 시간을 줄여 보세요.`;
+          targetWarn.innerHTML = `실효 시급 <strong><span class="amt">${won(c.effectiveHourly)}</span></strong> — 2026년 최저시급 <span class="amt">${won(MIN_WAGE_2026)}</span>보다 <strong><span class="amt">${won(MIN_WAGE_2026 - c.effectiveHourly)}</span></strong> 낮습니다. 목표 실수령액을 올리거나 투입 시간을 줄여 보세요.`;
         } else {
           targetWarn.className = 'inline-warn is-ok';
-          targetWarn.innerHTML = `실효 시급 <strong>${won(c.effectiveHourly)}</strong> — 2026년 최저시급보다 <strong>${won(c.effectiveHourly - MIN_WAGE_2026)}</strong> 높습니다.`;
+          targetWarn.innerHTML = `실효 시급 <strong><span class="amt">${won(c.effectiveHourly)}</span></strong> — 2026년 최저시급보다 <strong><span class="amt">${won(c.effectiveHourly - MIN_WAGE_2026)}</span></strong> 높습니다.`;
         }
         targetWarn.style.display = 'block';
       } else {
@@ -482,7 +484,7 @@
             <span class="diag-badge">${diag.level === 'loss' ? '🚨 손해 경고' : (diag.level === 'low' ? '⚠️ 마진 부족' : '✅ 적정 마진')}</span>
             <span class="diag-target">고객 제시: ${won(diag.planned)}</span>
           </div>
-          <p class="diag-body">${esc(diag.msg)}</p>
+          <p class="diag-body">${nowrapAmounts(esc(diag.msg))}</p>
           <div class="diag-diff">적정 견적가 대비 <strong>${diag.gap > 0 ? '-' + won(diag.gap) : '+' + won(Math.abs(diag.gap))}</strong></div>
         `;
         diagBox.style.display = 'block';
@@ -774,6 +776,9 @@
             ? 'PNG · JPG · WebP 파일을 올리면 512px 이하로 자동 축소·압축해 저장합니다.'
             : '내 로고 이미지 업로드는 PRO 기능입니다. 무료는 상호명만 또는 업종 아이콘 5종을 쓸 수 있습니다.');
       }
+      // 업로드한 뒤에는 같은 버튼이 '이미지 교체' 역할을 한다
+      const fileLabel = $('logoFileLabel');
+      if (fileLabel) fileLabel.textContent = profile.logoImage ? '이미지 교체' : '이미지 선택';
     }
 
     renderLogoSummary();
@@ -801,7 +806,7 @@
     if (img) img.addEventListener('error', () => { img.style.display = 'none'; }, { once: true });
   }
 
-  // 내 정보 모달의 로고 요약 (메인 카드에서 바로 바꾸는 값)
+  // 내 정보 모달의 로고 요약 (지금 고른 모양 그대로 + 메인 카드에서 바로 변경)
   function renderLogoSummary() {
     const el = $('logoSummaryValue');
     if (!el) return;
@@ -816,6 +821,23 @@
       text = `업종 아이콘 · ${LOGO_ICONS[key].label.split(' · ')[0]}`;
     }
     el.textContent = text;
+
+    const prev = $('logoSummaryPreview');
+    if (!prev) return;
+    const type = effectiveLogoType();
+    if (type === 'icon') {
+      const key = LOGO_ICONS[profile.logoIcon] ? profile.logoIcon : 'bag';
+      prev.innerHTML = LOGO_ICONS[key].svg;
+      prev.title = LOGO_ICONS[key].label;
+    } else if (type === 'upload') {
+      prev.innerHTML = `<img data-logo-summary-img="1" src="${esc(String(profile.logoImage))}" alt="">`;
+      prev.title = '내 로고 이미지 (PRO)';
+      const img = prev.querySelector('[data-logo-summary-img]');
+      if (img) img.addEventListener('error', () => { img.style.display = 'none'; }, { once: true });
+    } else {
+      prev.innerHTML = '<span class="logo-summary-glyph">상호명</span>';
+      prev.title = '상호명만';
+    }
   }
 
   // 업로드 이미지를 canvas 로 축소·압축해 Data URL(100KB 이하 목표)로 만든다.
@@ -925,7 +947,7 @@
     toastTimer = setTimeout(() => {
       toast.classList.remove('is-show');
       toastTimer = null;
-    }, 2600);
+    }, 2400);
   }
 
   async function copyText(text) {
@@ -1202,6 +1224,7 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
       if (!modal) return;
       setLicenseMsg(null);
       modal.style.display = 'flex';
+      refreshScrollHints();
       setTimeout(() => { if (licenseInput) licenseInput.focus(); }, 60);
     };
 
@@ -1211,8 +1234,11 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
       modalClose.addEventListener('click', () => {
         modal.style.display = 'none';
         setLicenseMsg(null);
+        hideModal('unlockModal');
       });
     }
+    document.addEventListener('scroll', refreshScrollHints, true);
+    window.addEventListener('resize', refreshScrollHints);
     if (modal) {
       modal.addEventListener('click', (e) => {
         if (e.target === modal) {
@@ -1340,7 +1366,7 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
     // PRO 안내 모달 → 라이선스 안내 모달
     on('quotesProBtn', 'click', () => { hideModal('quotesModal'); openProGate('history'); });
     on('presetProBtn', 'click', () => { hideModal('presetModal'); openProGate('preset'); });
-    on('proGateCta', 'click', () => { hideModal('proGateModal'); if (modal) { setLicenseMsg(null); modal.style.display = 'flex'; } });
+    on('proGateCta', 'click', () => { hideModal('proGateModal'); if (modal) { setLicenseMsg(null); modal.style.display = 'flex'; refreshScrollHints(); } });
 
     document.querySelectorAll('[data-close-modal]').forEach((btn) => {
       btn.addEventListener('click', () => hideModal(btn.getAttribute('data-close-modal')));
@@ -1435,11 +1461,27 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
   function showModal(id) {
     const m = $(id);
     if (m) m.style.display = 'flex';
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(refreshScrollHints);
   }
 
   function hideModal(id) {
     const m = $(id);
     if (m) m.style.display = 'none';
+    const card = m && m.querySelector('.modal-card');
+    if (card) card.classList.remove('is-scrollable');
+  }
+
+  // 모달 본문이 아래로 더 남아 있을 때만 하단 페이드와 '아래로 스크롤' 힌트를 보인다.
+  function refreshScrollHints() {
+    document.querySelectorAll('.modal-overlay').forEach((ov) => {
+      const card = ov.querySelector('.modal-card');
+      const body = ov.querySelector('.modal-body');
+      if (!card || !body) return;
+      const open = ov.style.display && ov.style.display !== 'none';
+      const more = open && (body.scrollHeight - body.clientHeight > 8) &&
+        (body.scrollTop + body.clientHeight < body.scrollHeight - 8);
+      card.classList.toggle('is-scrollable', more);
+    });
   }
 
   function openProGate(kind) {
@@ -1448,7 +1490,7 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
       history: `무료 버전은 최근 견적 1건까지 저장됩니다. PRO는 견적을 최대 ${PRO_HISTORY_LIMIT}건까지 보관하고, 목록에서 한 번에 불러와 복제하거나 개별 삭제할 수 있습니다.`,
       preset: `무료 버전은 맞춤 프리셋 1개까지 저장됩니다. PRO는 여러 개(최대 ${PRO_PRESET_LIMIT}개)를 저장해 두고 이름만 보고 원클릭으로 적용할 수 있습니다.`,
       backup: '내 정보·맞춤 프리셋·견적 히스토리를 JSON 파일 하나로 내려받고, 다른 기기나 브라우저에서 그대로 복원하는 기능은 PRO에 포함됩니다.',
-      logo: '내 로고 이미지 업로드는 PRO에 포함됩니다. 무료 버전에서도 상호명만 표시하거나 업종 아이콘 5종(가방·펜·카메라·코드·팔레트)을 골라 견적서에 쓸 수 있습니다.'
+      logo: '내 로고 이미지 업로드는 PRO에 포함됩니다. PNG·JPG·WebP 파일을 가로세로 512px·100KB 이하로 자동 변환해 저장하며, 무료 버전에서도 상호명만 표시하거나 업종 아이콘 5종(가방·펜·카메라·코드·팔레트)을 골라 견적서에 쓸 수 있습니다.'
     };
     const t = $('proGateTitle');
     if (t) t.textContent = `⚡ ${titles[kind] || 'PRO 전용 기능'}`;
@@ -1648,7 +1690,7 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
     saveState();
     render(readForm());
     renderQuoteLists();
-    showToast('새 견적을 시작했습니다. 내 정보는 그대로 유지됩니다.');
+    showToast('새 견적을 시작했습니다. 내 정보는 그대로 유지되고, 이전 자동 보관본은 방금 견적으로 교체됩니다.');
   }
 
   function loadQuote(item) {
