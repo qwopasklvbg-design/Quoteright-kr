@@ -237,6 +237,7 @@ a {
 .hero-compare-arrow {
   color: var(--brand);
   font-weight: 800;
+  margin-right: 1px;
 }
 
 .hero-compare-note {
@@ -2568,6 +2569,8 @@ input[type="range"] {
   }
 
   .hero-eyebrow {
+    font-size: 0.74rem;
+    padding: 4px 11px;
     margin-bottom: 14px;
   }
 
@@ -2588,8 +2591,8 @@ input[type="range"] {
   }
 
   .hero-compare-row {
-    font-size: 0.86rem;
-    gap: 4px 8px;
+    font-size: 0.82rem;
+    gap: 4px 6px;
   }
 
   .hero-compare-note {
