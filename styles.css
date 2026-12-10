@@ -161,6 +161,13 @@ a {
   margin-bottom: 16px;
 }
 
+/* 헤드라인 두 줄: 390px에서도 어절이 어색하게 끊기지 않게 줄 단위로 고정 */
+.hero-title-line {
+  display: block;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
 .text-danger {
   color: var(--danger);
 }
@@ -230,7 +237,7 @@ a {
   color: var(--text-strong);
 }
 
-.hero-compare-item.is-quote strong {
+.hero-compare-item.is-net strong {
   color: var(--brand-dark);
 }
 
@@ -246,15 +253,6 @@ a {
   color: var(--text-muted);
   line-height: 1.4;
   word-break: keep-all;
-}
-
-.hero-cta-wrap {
-  margin-top: 18px;
-}
-
-.hero-cta {
-  font-size: 0.95rem;
-  padding: 10px 22px;
 }
 
 /* 스티키 헤더에 가리지 않게 앵커 이동 위치 보정 */
@@ -2602,15 +2600,6 @@ input[type="range"] {
   .hero-features {
     font-size: 0.8rem;
     gap: 6px 14px;
-  }
-
-  .hero-cta-wrap {
-    margin-top: 16px;
-  }
-
-  .hero-cta {
-    font-size: 0.9rem;
-    padding: 9px 18px;
   }
 
   .panel-card {

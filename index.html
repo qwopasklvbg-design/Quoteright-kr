@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>견적라이트 (QuoteRight) — 1인 프리랜서 외주 견적·실수령 역산기</title>
   <meta name="description" content="외주 맡고 후회하지 마세요. 비사업자 3.3% 원천징수와 일반과세자 부가세 10%를 구분해 역산하고, 플랫폼 수수료와 추가 수정까지 반영한 적정 견적서를 60초 만에 카톡과 PDF로 만듭니다.">
-  <link rel="stylesheet" href="styles.css?v=20261211b">
+  <link rel="stylesheet" href="styles.css?v=20261211c">
 </head>
 <body>
   <!-- 헤더 / 내비 -->
@@ -29,35 +29,32 @@
   <!-- 히어로 섹션 -->
   <section class="hero-section no-print">
     <div class="container hero-content">
-      <span class="hero-eyebrow">🇰🇷 1인 프리랜서·크리에이터를 위한 실수령 역산기</span>
+      <span class="hero-eyebrow">🇰🇷 1인 프리랜서·크리에이터를 위한 실수령 계산기</span>
       <h1 class="hero-title">
-        100만 원 일하고<br>
-        <span class="text-nowrap"><span class="text-danger">70만 원</span>만 쥐나요?</span>
+        <span class="hero-title-line">100만 원 견적 내면,</span>
+        <span class="hero-title-line"><span class="text-brand">실수령</span>은 얼마나 가져갈까?</span>
       </h1>
-      <p class="hero-desc">
-        목표 실수령액을 넣으면, 세금·수수료를 역산한 <strong>청구 견적가</strong>를 바로 알려드려요.<br>
-        <strong>카톡 견적 전달</strong>과 <strong>PDF 견적서</strong>까지 한 번에.
-      </p>
       <!--
-        미니 비교 박스: 어림값이 아니라 app.js compute()의 실제 역산 결과다.
-        목표 실수령 1,000,000원 · 비사업자 3.3% 원천징수 · 플랫폼 수수료 10% · 직접비/발송비 0원
-        → 청구 = 1,000,000 / ((1 - 0.10) × 0.967) = 1,149,029원
-        계산기 [목표 실수령액 기준] 탭에서 같은 조건을 넣으면 동일한 값이 나온다.
+        미니 비교 박스: 어림값이 아니라 app.js compute()의 실제 계산 결과다.
+        청구 견적 1,000,000원 · 비사업자 3.3% 원천징수 · 플랫폼 수수료 10% · 직접비/발송비 0원
+        → 실수령 = 1,000,000 × (1 - 0.10) × (1 - 0.033) = 870,300원
+        계산기 [목표 실수령액 기준]에서 목표 870,300원·투입 10시간을 넣으면 청구 1,000,000원/실수령 870,300원이 그대로 나온다.
       -->
-      <div class="hero-compare" role="note" aria-label="실수령 100만 원을 받으려면 청구해야 하는 견적가 예시">
+      <div class="hero-compare" role="note" aria-label="청구 견적 100만 원일 때 실수령액 예시">
         <div class="hero-compare-row">
-          <span class="hero-compare-item">실수령 <strong>100만 원</strong></span>
-          <span class="hero-compare-item is-quote"><span class="hero-compare-arrow" aria-hidden="true">→</span> 청구 견적 <strong>1,149,029원</strong></span>
+          <span class="hero-compare-item">청구 견적 <strong>100만 원</strong></span>
+          <span class="hero-compare-item is-net"><span class="hero-compare-arrow" aria-hidden="true">→</span> 실수령 <strong class="amt">870,300원</strong></span>
         </div>
         <p class="hero-compare-note">비사업자 3.3% · 플랫폼 수수료 10% · 직접비 0원 기준</p>
       </div>
+      <p class="hero-desc">
+        받고 싶은 실수령액을 넣으면, 불러야 할 <strong>견적가</strong>를 바로 알려드려요.<br>
+        <strong>카톡으로 보내고</strong>, <strong>PDF 견적서</strong>까지 한 번에.
+      </p>
       <div class="hero-features">
         <span>✓ 회원가입 없음</span>
         <span>✓ 카톡 1초 복사</span>
         <span>✓ PDF 견적서</span>
-      </div>
-      <div class="hero-cta-wrap">
-        <a class="btn btn-primary hero-cta" href="#calculator">지금 내 견적 계산하기 ↓</a>
       </div>
     </div>
   </section>
@@ -785,6 +782,6 @@
   <!-- 토스트 -->
   <div id="toast" class="toast no-print" role="status" aria-live="polite"></div>
 
-  <script src="app.js?v=20261211b"></script>
+  <script src="app.js?v=20261211c"></script>
 </body>
 </html>
