@@ -280,6 +280,7 @@ a {
   word-break: keep-all;
 }
 
+/* 폼 세로 리듬: 필드 블록 사이는 어디서나 14px, 블록 묶음의 마지막만 0 */
 .form-group {
   margin-bottom: 14px;
   min-width: 0;
@@ -292,12 +293,32 @@ a {
 .form-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 12px;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+/* 한 행으로 묶인 필드끼리의 간격은 행의 gap이 맡는다 (데스크톱 2열 · 모바일 1열 공통) */
+.form-row > .form-group {
+  margin-bottom: 0;
+}
+
+.form-row:last-child {
+  margin-bottom: 0;
 }
 
 .form-row.is-stack {
   grid-template-columns: minmax(0, 1fr);
-  gap: 0;
+  gap: 14px;
+}
+
+/* 산출 방식 탭 패널 아래 단독 필드(외주 직접비용)도 같은 14px */
+.mode-panel + .form-group {
+  margin-top: 14px;
+}
+
+/* 패널 안 설명 문구는 위 필드에 붙이고(14px) 아래 필드와도 14px 유지 */
+.mode-panel > .field-hint {
+  margin-top: 0;
 }
 
 label {
@@ -732,7 +753,7 @@ input[type="range"] {
 .info-form {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 0;
 }
 
 .info-actions {
@@ -915,8 +936,8 @@ input[type="range"] {
 
 /* 메인 '2. 기본 정보' 카드에 놓인 로고 설정 */
 .logo-box-main {
-  margin-top: 4px;
-  margin-bottom: 16px;
+  margin-top: 0;
+  margin-bottom: 14px;
   background: #FBFDFF;
 }
 
@@ -1017,6 +1038,11 @@ input[type="range"] {
 .logo-summary .btn {
   flex: 0 0 auto;
   white-space: nowrap;
+}
+
+/* 내 정보 폼 안에서는 앞선 행의 아래 여백(14px)이 간격을 맡는다 */
+.info-form .logo-summary {
+  margin-top: 0;
 }
 
 .backup-box {
@@ -2267,7 +2293,7 @@ input[type="range"] {
 
   .form-row {
     grid-template-columns: minmax(0, 1fr);
-    gap: 0;
+    gap: 14px;
   }
 
   .summary-top {
