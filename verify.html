@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>Quoteright 검증 하네스 (임시)</title>
+<style>
+  html, body { margin: 0; background: #dfe7ec; font: 12px/1.4 -apple-system, "Malgun Gothic", sans-serif; }
+  .row { display: flex; gap: 12px; padding: 10px; align-items: flex-start; }
+  .col { display: flex; flex-direction: column; gap: 4px; }
+  .cap { font-weight: 800; color: #1f3b4d; letter-spacing: .02em; }
+  iframe { border: 1px solid #94a3b8; background: #fff; display: block; }
+</style>
+</head>
+<body>
+  <div class="row">
+    <div class="col">
+      <span class="cap">DESKTOP 1280</span>
+      <iframe id="d1280" src="./index.html?h=1" width="1280" height="900"></iframe>
+    </div>
+    <div class="col">
+      <span class="cap">MOBILE 390</span>
+      <iframe id="m390" src="./index.html?h=1" width="390" height="844"></iframe>
+    </div>
+  </div>
+  <div class="row">
+    <div class="col">
+      <span class="cap">FREE SANDBOX 1280 — storage 차단(신규 방문자 재현)</span>
+      <iframe id="free1280" src="./index.html?h=2" width="1280" height="820" sandbox="allow-scripts"></iframe>
+    </div>
+  </div>
+</body>
+</html>
