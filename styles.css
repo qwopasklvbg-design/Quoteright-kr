@@ -1857,7 +1857,7 @@ input[type="range"] {
 }
 
 .modal-card::before {
-  content: "⌄ 아래로 스크롤";
+  content: "";
   position: absolute;
   left: 50%;
   bottom: 8px;
@@ -1876,8 +1876,12 @@ input[type="range"] {
   z-index: 3;
 }
 
-.modal-card.is-scrollable::after,
+.modal-card.is-scrollable::after {
+  opacity: 1;
+}
+
 .modal-card.is-scrollable::before {
+  content: "⌄ 아래로 스크롤";
   opacity: 1;
 }
 
