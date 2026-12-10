@@ -1049,6 +1049,7 @@ input[type="range"] {
   border: 1px dashed var(--brand);
   border-radius: 8px;
   padding: 14px;
+  margin-top: 14px;
   background: var(--brand-light);
 }
 
