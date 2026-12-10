@@ -30,6 +30,6 @@
    - 초기 MVP 10건은 계좌이체·카카오페이 송금 수동 정산(수수료 0원, 입금 확인 후 코드 발급)으로 검증하고, 새벽 결제 이탈 2건 이상 또는 일일 수동 응대 3건 초과 시 자동 발급·결제 연동으로 전환
 
 ## 배포
-- **라이브**: https://qwopasklvbg-design.github.io/quoteright-kr/ (GitHub Pages, 무료)
-- **저장소**: https://github.com/qwopasklvbg-design/quoteright-kr — `main` 브랜치 루트(`/`)를 그대로 서빙합니다. 빌드 과정이 없고, `main`에 푸시하면 1분 안에 자동 반영됩니다.
+- **라이브**: https://qwopasklvbg-design.github.io/Quoteright-kr/ (GitHub Pages, 무료)
+- **저장소**: https://github.com/qwopasklvbg-design/Quoteright-kr — `main` 브랜치 루트(`/`)를 그대로 서빙합니다. 빌드 과정이 없고, `main`에 푸시하면 1분 안에 자동 반영됩니다.
 - **도메인(예정)**: 국내 타깃 `.kr` 또는 `.com` (연 약 1.5만 원, 사용자 승인 후 결제). 구매 시 저장소에 `CNAME` 파일을 추가하고 Pages 설정의 Custom domain에 연결합니다.
