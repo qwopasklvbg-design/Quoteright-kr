@@ -318,7 +318,7 @@
         planned,
         plannedHourly,
         gap,
-        msg: `적정 견적가보다 ${won(gap)} 낮습니다. 수수료·세금 공제 후 시급은 ${won(plannedHourly)}으로 계산됩니다.`
+        msg: `적정 견적가보다 ${won(gap)} 낮습니다. 수수료와 세금을 빼면 시급은 ${won(plannedHourly)}입니다.`
       };
     }
     return {
