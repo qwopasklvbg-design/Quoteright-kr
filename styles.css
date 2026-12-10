@@ -2099,7 +2099,6 @@ input[type="range"] {
 .sheet-sum-row strong,
 .sheet-sum-total em,
 .cell-right,
-.price-note,
 .pricing-table td strong,
 .quote-row-meta strong,
 .pro-price strong,
@@ -2250,6 +2249,8 @@ input[type="range"] {
   color: var(--text-muted);
   margin-top: 3px;
   line-height: 1.45;
+  /* 금액은 .amt로 묶고, 안내 문장은 좌우 열 폭에 맞춰 줄바꿈되게 둔다 */
+  white-space: normal;
 }
 
 .pro-price-line {
