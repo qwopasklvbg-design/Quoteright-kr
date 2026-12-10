@@ -249,6 +249,10 @@ a {
   transition: border-color 0.15s, background 0.15s;
 }
 
+.preset-btn:last-child {
+  grid-column: 1 / -1;
+}
+
 .preset-btn:hover {
   border-color: var(--brand);
 }
@@ -284,6 +288,11 @@ a {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 12px;
+}
+
+.form-row.is-stack {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
 }
 
 label {

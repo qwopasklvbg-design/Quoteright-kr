@@ -411,52 +411,77 @@
     else if (c.taxType === 'vat_taxable') taxBadge = '일반과세 (세금계산서 발행 / VAT 10% 별도)';
     else taxBadge = '면세 / 영수증 발행';
 
+    // 견적서 항목 금액은 실제 청구 금액(공급가액)과 합이 맞도록 표시한다.
+    // 플랫폼 수수료·원천징수·직접경비를 반영한 배율로 단가를 역산하고, 반올림 차이는 마지막 항목이 흡수한다.
+    const grossFactor = c.targetNet > 0 ? c.supplyValue / c.targetNet : 1;
+    const hasCostRow = (c.directCost + c.platformLeadCost) > 0;
+    const unitRate = c.totalHours > 0 ? Math.round((c.baseLabor * grossFactor) / c.totalHours) : 0;
+
+    const hoursShown = c.mode === 'rate' ? c.hours : c.totalHours;
+    const revHoursShown = c.mode === 'rate' ? c.revisionTotalHours : 0;
+    let amountBasic = unitRate * hoursShown;
+    let amountRev = unitRate * revHoursShown;
+    let amountCost = 0;
+    const rest = c.supplyValue - amountBasic - amountRev;
+    if (hasCostRow) {
+      amountCost = rest;
+    } else if (rest !== 0) {
+      if (revHoursShown > 0) amountRev += rest;
+      else amountBasic += rest;
+    }
+
     const lines = [];
-    if (c.mode === 'rate') {
-      lines.push(`
+    if (c.totalHours > 0) {
+      if (c.mode === 'rate') {
+        lines.push(`
           <tr>
             <td>
               <strong>기본 작업 및 기획</strong>
               <div class="sheet-subdesc">${esc(title)} 본작업 수행</div>
             </td>
             <td class="cell-center">${hrs(c.hours)}시간</td>
-            <td class="cell-right col-price">${won(c.hourlyRate)}</td>
-            <td class="cell-right"><strong>${won(c.hours * c.hourlyRate)}</strong></td>
+            <td class="cell-right col-price">${won(unitRate)}</td>
+            <td class="cell-right"><strong>${won(amountBasic)}</strong></td>
           </tr>`);
-      if (c.revisions > 0) {
-        lines.push(`
+        if (c.revisions > 0) {
+          lines.push(`
           <tr>
             <td>
               <strong>피드백 및 수정 작업</strong>
               <div class="sheet-subdesc">기본 포함 · 보완 수정 ${c.revisions}회</div>
             </td>
             <td class="cell-center">${hrs(c.revisionTotalHours)}시간</td>
-            <td class="cell-right col-price">${won(c.hourlyRate)}</td>
-            <td class="cell-right"><strong>${won(c.revisionTotalHours * c.hourlyRate)}</strong></td>
+            <td class="cell-right col-price">${won(unitRate)}</td>
+            <td class="cell-right"><strong>${won(amountRev)}</strong></td>
           </tr>`);
-      }
-    } else {
-      lines.push(`
+        }
+      } else {
+        lines.push(`
           <tr>
             <td>
               <strong>프로젝트 작업비</strong>
               <div class="sheet-subdesc">총 ${hrs(c.totalHours)}시간 투입 기준 · 실효 시급 ${won(c.impliedHourly)}</div>
             </td>
             <td class="cell-center">1식</td>
-            <td class="cell-right col-price">${won(c.baseLabor)}</td>
-            <td class="cell-right"><strong>${won(c.baseLabor)}</strong></td>
+            <td class="cell-right col-price">${won(amountBasic)}</td>
+            <td class="cell-right"><strong>${won(amountBasic)}</strong></td>
           </tr>`);
+      }
     }
-    if (c.directCost > 0) {
+
+    if (amountCost !== 0) {
+      const costParts = [];
+      if (c.directCost > 0) costParts.push('라이선스·스톡·출장 실비');
+      if (c.platformLeadCost > 0) costParts.push('견적 발송 실비');
       lines.push(`
           <tr>
             <td>
               <strong>직접 경비</strong>
-              <div class="sheet-subdesc">라이선스·스톡·인프라·출장 실비</div>
+              <div class="sheet-subdesc">${esc(costParts.join(' · ') || '제반 실비')}</div>
             </td>
             <td class="cell-center">1건</td>
-            <td class="cell-right col-price">${won(c.directCost)}</td>
-            <td class="cell-right"><strong>${won(c.directCost)}</strong></td>
+            <td class="cell-right col-price">${won(amountCost)}</td>
+            <td class="cell-right"><strong>${won(amountCost)}</strong></td>
           </tr>`);
     }
 
