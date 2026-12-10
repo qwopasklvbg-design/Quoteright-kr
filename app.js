@@ -1247,7 +1247,11 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
     // 내 정보 모달: 직접 입력해 저장 (profile.v1 + 입력 폼 동기화)
     on('infoSaveBtn', 'click', (e) => { e.preventDefault(); saveInfoForm(); });
     const infoForm = $('infoForm');
-    if (infoForm) infoForm.addEventListener('submit', (e) => { e.preventDefault(); saveInfoForm(); });
+    if (infoForm) {
+      infoForm.addEventListener('submit', (e) => { e.preventDefault(); saveInfoForm(); });
+      // 고치기 시작하면 이전 저장·오류 안내는 지운다
+      infoForm.addEventListener('input', () => { setInfoSaveMsg(null); setLogoMsg(null); });
+    }
 
     // 로고 방식: 상호명만(무료·기본) / 업종 아이콘(무료) / 내 이미지(PRO)
     document.querySelectorAll('.logo-option').forEach((btn) => {

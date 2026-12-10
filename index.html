@@ -622,9 +622,12 @@
                 <label class="btn btn-outline btn-xs file-btn" for="logoFileInput">이미지 선택</label>
                 <input type="file" id="logoFileInput" accept="image/png,image/jpeg,image/webp" hidden>
                 <button type="button" id="logoClearBtn" class="btn btn-ghost btn-xs" disabled>로고 지우기</button>
-                <button type="button" id="logoResetBtn" class="btn btn-ghost btn-xs">초기화</button>
               </div>
               <p class="logo-upload-status" id="logoUploadStatus"></p>
+            </div>
+            <div class="logo-box-foot">
+              <button type="button" id="logoResetBtn" class="btn btn-ghost btn-xs">로고 설정 초기화</button>
+              <span class="logo-box-foot-hint">기본값은 ‘상호명만’입니다</span>
             </div>
             <div id="logoMsg" class="license-msg" role="status" aria-live="polite" style="display:none;"></div>
           </div>
