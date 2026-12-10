@@ -49,7 +49,7 @@
   const VALID_DAYS_OPTIONS = [7, 14, 30];
 
   const FIELDS = [
-    'bizName', 'bizPhone', 'bizEmail', 'bizBank', 'clientName', 'clientContact', 'jobTitle',
+    'bizName', 'bizPhone', 'bizEmail', 'bizBank', 'clientName', 'clientContactName', 'clientPhone', 'jobTitle',
     'quoteNoInput', 'validDays',
     'hours', 'hourlyRate', 'revisions', 'revHours', 'directCost',
     'targetNet', 'targetHours',
@@ -57,31 +57,9 @@
   ];
 
   // 견적서 상호 로고 설정 (견적별이 아니라 내 정보에 저장)
-  const LOGO_TYPES = ['text', 'icon', 'upload'];
-  const LOGO_FIELDS = ['logoType', 'logoIcon', 'logoImage'];
-  const LOGO_ICON_KEYS = ['bag', 'pen', 'camera', 'code', 'palette'];
-  const LOGO_ICONS = {
-    bag: {
-      label: '가방 · 비즈니스/컨설팅',
-      svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7.5" width="18" height="13" rx="2.5"/><path d="M9 7.5V6a2.6 2.6 0 0 1 2.6-2.6h1.8A2.6 2.6 0 0 1 16 6v1.5"/><path d="M3 12.8h18"/><path d="M10.6 12.8v2.2h2.8v-2.2"/></svg>'
-    },
-    pen: {
-      label: '펜 · 글/번역/기획',
-      svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4-.9 10.6-10.6a2.3 2.3 0 0 0 0-3.2l-.9-.9a2.3 2.3 0 0 0-3.2 0L3.9 15 3 20z"/><path d="M13.4 5.6l5 5"/></svg>'
-    },
-    camera: {
-      label: '카메라 · 영상/사진',
-      svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7.2" width="18" height="13" rx="2.6"/><path d="M8.6 7.2l1.3-2.1h4.2l1.3 2.1"/><circle cx="12" cy="13.4" r="3.5"/></svg>'
-    },
-    code: {
-      label: '코드 · 개발',
-      svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.6 8.2L4.2 12l4.4 3.8"/><path d="M15.4 8.2L19.8 12l-4.4 3.8"/><path d="M13.6 5.4l-3.2 13.2"/></svg>'
-    },
-    palette: {
-      label: '팔레트 · 디자인',
-      svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.6c-4.7 0-8.5 3.6-8.5 8.1 0 4.4 3.6 7.6 7.8 7.6 1.3 0 2.2-.8 2.2-1.9 0-.5-.2-.9-.5-1.3-.3-.4-.4-.7-.4-1.1 0-1 .8-1.8 1.8-1.8h1.9a3.6 3.6 0 0 0 3.6-3.6c0-3.5-3.4-6-7.9-6z"/><circle cx="7.8" cy="10.4" r="1.05" fill="currentColor" stroke="none"/><circle cx="11.6" cy="7.4" r="1.05" fill="currentColor" stroke="none"/><circle cx="15.9" cy="9" r="1.05" fill="currentColor" stroke="none"/></svg>'
-    }
-  };
+  // 2026-12-10: 업종 아이콘 선택을 없애고 '상호명만' / '내 로고 이미지(PRO)' 2가지만 남겼다.
+  const LOGO_TYPES = ['text', 'upload'];
+  const LOGO_FIELDS = ['logoType', 'logoImage'];
   const LOGO_ALLOWED_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
   const LOGO_MAX_FILE_BYTES = 5 * 1024 * 1024;   // 원본 파일 허용 한도
   const LOGO_MAX_DIM = 512;                      // 저장 이미지 가로/세로 최대
@@ -92,9 +70,9 @@
   // 견적을 불러올 때도 현재 내 정보로 유지할 신원 항목
   const IDENTITY_FIELDS = ['bizName', 'bizPhone', 'bizEmail', 'bizBank'];
   // 일감·고객 정보 = [새 견적]에서 비우는 항목
-  const JOB_FIELDS = ['clientName', 'clientContact', 'jobTitle', 'hours', 'revisions', 'revHours', 'directCost', 'targetNet', 'targetHours', 'plannedBudget'];
+  const JOB_FIELDS = ['clientName', 'clientContactName', 'clientPhone', 'jobTitle', 'hours', 'revisions', 'revHours', 'directCost', 'targetNet', 'targetHours', 'plannedBudget'];
   const JOB_RESET = {
-    clientName: '', clientContact: '', jobTitle: '',
+    clientName: '', clientContactName: '', clientPhone: '', jobTitle: '',
     hours: '', revisions: '', revHours: '', directCost: '',
     targetNet: '', targetHours: '', plannedBudget: ''
   };
@@ -107,7 +85,8 @@
     bizEmail: '',
     bizBank: '',
     clientName: '',
-    clientContact: '',
+    clientContactName: '',
+    clientPhone: '',
     jobTitle: '브랜드 UI/UX 디자인 & 상세페이지',
     quoteNoInput: '',
     validDays: '14',
@@ -123,9 +102,9 @@
     platformLeadCost: 0, // 숨고캐시 등 건당 발송비 (원)
     plannedBudget: 700000,
     scopeNotes: '작업 착수 시 착수금 50%, 최종 완료 시 잔금 50% 지급 기준입니다. 기본 수정 2회 포함, 추가 수정은 시급 기준 별도 청구됩니다.',
-    logoType: 'text',   // text(상호명만) | icon(업종 아이콘) | upload(PRO 이미지)
-    logoIcon: 'bag',
+    logoType: 'text',   // text(상호명만) | upload(PRO 이미지)
     logoImage: '',
+    signature: '',      // 현재 견적에만 적용되는 발신자 서명 (Data URL)
     accent: '#0E7C66'
   };
 
@@ -194,6 +173,50 @@
   const nowrapAmounts = (text) => String(text).replace(/(\d[\d,]*원)/g, '<span class="amt">$1</span>');
   const safeFileName = (s) => String(s).replace(/[\\/:*?"<>|\r\n\t]/g, '').trim();
 
+  // 고객 담당자 전화번호: 010 11자리만 자동 하이픈(010-XXXX-XXXX). 02·070 등 다른 번호는 원문 그대로 둔다.
+  function formatPhone(value) {
+    const raw = String(value || '');
+    const digits = raw.replace(/\D/g, '');
+    if (digits.length === 11 && digits.slice(0, 3) === '010') {
+      return `${digits.slice(0, 3)}-${digits.slice(3, 7)}-${digits.slice(7)}`;
+    }
+    return raw;
+  }
+
+  // 입력할 때 자동으로 다듬는 필드 (지금은 고객 담당자 전화번호만)
+  const FIELD_FORMATTERS = { clientPhone: formatPhone };
+
+  // 예전 1칸 '고객 담당자 연락처' 값을 담당자명 / 전화번호로 나눈다. 나누지 못하면 통째로 이름에 둔다.
+  function splitContact(raw) {
+    const text = String(raw || '').trim();
+    if (!text) return { name: '', phone: '' };
+    const found = text.match(/(\+?\d[\d\-\s.]{5,}\d)/);
+    if (!found) return { name: text, phone: '' };
+    const digits = found[1].replace(/\D/g, '');
+    if (digits.length < 7) return { name: text, phone: '' };
+    const name = text.replace(found[1], ' ').replace(/[,/\u00b7|:()\[\]]/g, ' ').replace(/\s+/g, ' ').trim();
+    return { name, phone: formatPhone(found[1].trim()) };
+  }
+
+  // 예전 형태로 저장된 견적을 지금 폼 구조에 맞춘다 (1칸 담당자 연락처 → 2칸, 서명 필드 보장).
+  function normalizeState(s) {
+    if (!s || typeof s !== 'object') return s;
+    if (s.clientContactName === undefined || s.clientContactName === null) s.clientContactName = '';
+    if (s.clientPhone === undefined || s.clientPhone === null) s.clientPhone = '';
+    const legacy = String(s.clientContact || '').trim();
+    if (legacy) {
+      if (!String(s.clientContactName).trim() && !String(s.clientPhone).trim()) {
+        const parts = splitContact(legacy);
+        s.clientContactName = parts.name;
+        s.clientPhone = parts.phone;
+      }
+      delete s.clientContact;
+    }
+    if (typeof s.signature !== 'string') s.signature = '';
+    if (typeof s.signatureOff !== 'boolean') s.signatureOff = false;
+    return s;
+  }
+
   /* ------------------------- 라이선스 검증 (SHA-256) ------------------------- */
   // 입력 키를 정규화(공백 제거 + 대문자)한 뒤 해시로만 비교한다. 원본 키는 코드에 없다.
   const normLicense = (v) => String(v || '').replace(/\s+/g, '').toUpperCase();
@@ -223,6 +246,10 @@
   let isPro = false;
   let currentMode = 'rate';
   let toastTimer = null;
+  let storageWarned = false;
+  let currentSignature = '';  // 지금 작성 중인 견적의 발신자 서명 (Data URL)
+  let savedSignature = '';    // 저장 파일에 남아 있던 서명 (PRO 확인 뒤 되살림)
+  let signatureSuppressed = false; // 이번 견적에서 서명을 뺐는지 (새로고침해도 되살리지 않음)
   let profile = {};      // 내 고정 정보
   let lastQuote = null;  // [새 견적] 직전에 자동 보관한 최근 1건
   let history = [];      // 저장한 견적 (무료 1 / PRO 50)
@@ -240,7 +267,20 @@
   }
 
   function saveJson(key, value) {
-    try { localStorage.setItem(key, JSON.stringify(value)); } catch (_) { }
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+      return true;
+    } catch (_) {
+      // 용량이 꽉 차면 화면을 막지 않고 토스트로만 알린다.
+      warnStorageFull();
+      return false;
+    }
+  }
+
+  function warnStorageFull() {
+    if (storageWarned) return;
+    storageWarned = true;
+    showToast('저장 공간이 가득 찼습니다. 오래된 견적을 지우면 다시 저장할 수 있습니다.');
   }
 
   function pick(source, keys) {
@@ -286,6 +326,8 @@
       s[k] = el.type === 'number' ? (el.value === '' ? '' : Number(el.value)) : el.value;
     });
     s.mode = currentMode;
+    s.signature = currentSignature;
+    s.signatureOff = signatureSuppressed;
     s.accent = DEFAULTS.accent;
     return s;
   }
@@ -495,6 +537,7 @@
 
     // 견적서 시트 본문 렌더링
     renderPreviewSheet(s, c);
+    refreshSignatureUi();
   }
 
   function renderPreviewSheet(s, c) {
@@ -505,7 +548,12 @@
     const phone = (s.bizPhone || '').trim();
     const email = (s.bizEmail || '').trim();
     const client = (s.clientName || '').trim() || '클라이언트 / 고객사명';
-    const clientContact = (s.clientContact || '').trim();
+    const contactName = (s.clientContactName || '').trim();
+    const contactPhone = (s.clientPhone || '').trim();
+    const contactLine = contactName
+      ? (contactPhone ? `${contactName} ${contactPhone}` : contactName)
+      : (contactPhone ? `연락처 ${contactPhone}` : '');
+    const signature = String(s.signature || '');
     const title = (s.jobTitle || '').trim() || '프로젝트 작업명';
     const docNo = (s.quoteNoInput || '').trim() || 'QR-00000000-00';
     const days = validDaysOf(s);
@@ -614,7 +662,7 @@
       <div class="sheet-recipient">
         <div class="sheet-label">수신 (귀하)</div>
         <div class="sheet-client-name">${esc(client)} 님</div>
-        ${clientContact ? `<div class="sheet-client-contact">담당: ${esc(clientContact)}</div>` : ''}
+        ${contactLine ? `<div class="sheet-client-contact">담당: ${esc(contactLine)}</div>` : ''}
         <div class="sheet-project-title"><strong>프로젝트:</strong> ${esc(title)}</div>
         <div class="sheet-tax-badge">${esc(taxBadge)}</div>
       </div>
@@ -658,37 +706,28 @@
 
       <div class="sheet-footer">
         <p class="sheet-footer-note">위와 같이 견적합니다.</p>
-        <p class="sheet-footer-sign"><strong>${esc(biz)}</strong> (인)</p>
+        <p class="sheet-footer-sign"><strong>${esc(biz)}</strong>${signature ? `<img class="sheet-sign-img" src="${esc(signature)}" alt="발신자 서명">` : ''}</p>
       </div>
 
       ${!isPro ? `<div class="sheet-watermark">PREVIEW 견적라이트</div>` : ''}
     `;
 
     bindSheetLogoFallback();
-    renderLogoSample();
   }
 
   /* ------------------------- 견적서 상호 로고 ------------------------- */
-  // 저장된 설정(logoType)이 있으면 그대로, 없거나 잘못됐으면 기본값 text.
+  // 저장된 설정(logoType): upload(PRO 이미지)이면 upload, 그 밖에는 상호명만.
   function storedLogoType() {
-    return LOGO_TYPES.indexOf(profile.logoType) !== -1 ? profile.logoType : 'text';
+    return profile.logoType === 'upload' ? 'upload' : 'text';
   }
 
   // 실제로 화면·인쇄에 적용할 로고 방식 (무료 상태에서는 업로드를 상호명만으로 안전 폴백)
   function effectiveLogoType() {
-    const t = storedLogoType();
-    if (t === 'upload') return (isPro && profile.logoImage) ? 'upload' : 'text';
-    if (t === 'icon') return LOGO_ICONS[profile.logoIcon] ? 'icon' : 'text';
-    return 'text';
+    return (storedLogoType() === 'upload' && isPro && profile.logoImage) ? 'upload' : 'text';
   }
 
   function sheetLogoHtml(biz) {
-    const type = effectiveLogoType();
-    if (type === 'icon') {
-      const key = LOGO_ICONS[profile.logoIcon] ? profile.logoIcon : 'bag';
-      return `<span class="sheet-logo sheet-logo-icon" role="img" aria-label="${esc(LOGO_ICONS[key].label)}">${LOGO_ICONS[key].svg}</span>`;
-    }
-    if (type === 'upload') {
+    if (effectiveLogoType() === 'upload') {
       return `<img class="sheet-logo sheet-logo-img" data-logo-img="1" src="${esc(String(profile.logoImage))}" alt="${esc(biz)} 로고">`;
     }
     return '';
@@ -705,30 +744,16 @@
       profile.logoImage = '';
       saveJson(PROFILE_KEY, profile);
       renderLogoControls();
-      setLogoMsg('error', '저장된 로고 이미지를 불러오지 못해 상호명만 표시로 되돌렸습니다.');
+      showToast('저장된 로고 이미지를 불러오지 못해 상호명만 표시로 되돌렸습니다.');
       render(readForm());
     }, { once: true });
-  }
-
-  function setLogoMsg(type, text) {
-    const el = $('logoMsg');
-    if (!el) return;
-    if (!text) {
-      el.style.display = 'none';
-      el.textContent = '';
-      el.className = 'license-msg';
-      return;
-    }
-    el.className = `license-msg is-${type}`;
-    el.textContent = text;
-    el.style.display = 'block';
   }
 
   function logoSizeKb(dataUrl) {
     return Math.max(1, Math.round(String(dataUrl || '').length / 1024));
   }
 
-  // 화면과 @media print 양쪽에서 쓰는 5종 아이콘 선택 버튼과 미리보기를 그림
+  // 로고 방식(상호명만 / 내 로고 이미지 PRO) 선택과 업로드 상자를 그림
   function renderLogoControls() {
     const stored = storedLogoType();
     const shown = (stored === 'upload' && !isPro) ? 'text' : stored;
@@ -740,24 +765,6 @@
       btn.classList.toggle('is-locked', t === 'upload' && !isPro);
     });
 
-    const picker = $('logoIconPicker');
-    if (picker) {
-      if (!picker.dataset.ready) {
-        picker.innerHTML = LOGO_ICON_KEYS.map((key) => `
-          <button type="button" class="logo-icon-btn" data-logo-icon="${key}" role="radio" aria-checked="false" title="${esc(LOGO_ICONS[key].label)}">
-            ${LOGO_ICONS[key].svg}
-            <span>${esc(LOGO_ICONS[key].label.split(' · ')[0])}</span>
-          </button>`).join('');
-        picker.dataset.ready = '1';
-      }
-      picker.hidden = shown !== 'icon';
-      picker.querySelectorAll('[data-logo-icon]').forEach((b) => {
-        const on = b.getAttribute('data-logo-icon') === (LOGO_ICONS[profile.logoIcon] ? profile.logoIcon : 'bag');
-        b.classList.toggle('is-active', on);
-        b.setAttribute('aria-checked', on ? 'true' : 'false');
-      });
-    }
-
     const uploadBox = $('logoUploadBox');
     if (uploadBox) {
       uploadBox.hidden = shown !== 'upload';
@@ -768,68 +775,25 @@
       }
       const clearBtn = $('logoClearBtn');
       if (clearBtn) clearBtn.disabled = !profile.logoImage;
-      const status = $('logoUploadStatus');
-      if (status) {
-        status.textContent = profile.logoImage
-          ? `등록된 로고 이미지 · 약 ${logoSizeKb(profile.logoImage)}KB (가로·세로 최대 ${LOGO_MAX_DIM}px로 자동 저장)`
-          : (isPro
-            ? 'PNG · JPG · WebP 파일을 올리면 512px 이하로 자동 축소·압축해 저장합니다.'
-            : '내 로고 이미지 업로드는 PRO 기능입니다. 무료는 상호명만 또는 업종 아이콘 5종을 쓸 수 있습니다.');
-      }
-      // 업로드한 뒤에는 같은 버튼이 '이미지 교체' 역할을 한다
       const fileLabel = $('logoFileLabel');
       if (fileLabel) fileLabel.textContent = profile.logoImage ? '이미지 교체' : '이미지 선택';
     }
 
     renderLogoSummary();
-    renderLogoSample();
   }
 
-  // 메인 '2. 기본 정보' 카드의 견적서 미리보기 줄 (아이콘/이미지 + 상호명)
-  function renderLogoSample() {
-    const box = $('logoSample');
-    if (!box) return;
-    const bizEl = $('bizName');
-    const biz = String(bizEl && bizEl.value ? bizEl.value : (profile.bizName || '')).trim();
-    const type = effectiveLogoType();
-    let lead = '';
-    if (type === 'icon') {
-      const key = LOGO_ICONS[profile.logoIcon] ? profile.logoIcon : 'bag';
-      lead = `<span class="logo-sample-icon" role="img" aria-label="${esc(LOGO_ICONS[key].label)}">${LOGO_ICONS[key].svg}</span>`;
-    } else if (type === 'upload') {
-      lead = `<img class="logo-sample-img" data-logo-sample-img="1" src="${esc(String(profile.logoImage))}" alt="">`;
-    }
-    box.innerHTML = lead + (biz
-      ? `<strong>${esc(biz)}</strong>`
-      : '<strong class="logo-sample-placeholder">내 상호를 입력하면 여기에 표시됩니다</strong>');
-    const img = box.querySelector('[data-logo-sample-img]');
-    if (img) img.addEventListener('error', () => { img.style.display = 'none'; }, { once: true });
-  }
-
-  // 내 정보 모달의 로고 요약 (지금 고른 모양 그대로 + 메인 카드에서 바로 변경)
+  // 내 정보 모달의 로고 요약 칩 (지금 고른 모양 그대로 + 메인 카드에서 바로 변경)
   function renderLogoSummary() {
     const el = $('logoSummaryValue');
     if (!el) return;
     const stored = storedLogoType();
-    let text = '상호명만';
-    if (stored === 'upload') {
-      text = (isPro && profile.logoImage)
-        ? '내 로고 이미지 (PRO)'
-        : '내 로고 이미지 (PRO) · 무료에서는 상호명만 표시';
-    } else if (stored === 'icon') {
-      const key = LOGO_ICONS[profile.logoIcon] ? profile.logoIcon : 'bag';
-      text = `업종 아이콘 · ${LOGO_ICONS[key].label.split(' · ')[0]}`;
-    }
-    el.textContent = text;
+    el.textContent = stored === 'upload'
+      ? ((isPro && profile.logoImage) ? '내 로고 이미지 (PRO)' : '내 로고 이미지 (PRO) · 무료에서는 상호명만 표시')
+      : '상호명만';
 
     const prev = $('logoSummaryPreview');
     if (!prev) return;
-    const type = effectiveLogoType();
-    if (type === 'icon') {
-      const key = LOGO_ICONS[profile.logoIcon] ? profile.logoIcon : 'bag';
-      prev.innerHTML = LOGO_ICONS[key].svg;
-      prev.title = LOGO_ICONS[key].label;
-    } else if (type === 'upload') {
+    if (effectiveLogoType() === 'upload') {
       prev.innerHTML = `<img data-logo-summary-img="1" src="${esc(String(profile.logoImage))}" alt="">`;
       prev.title = '내 로고 이미지 (PRO)';
       const img = prev.querySelector('[data-logo-summary-img]');
@@ -894,12 +858,9 @@
     if (!isPro) { openProGate('logo'); return; }
     if (!file) return;
     const typeOk = LOGO_ALLOWED_TYPES.indexOf(file.type) !== -1 || /\.(png|jpe?g|webp)$/i.test(String(file.name || ''));
-    if (!typeOk) { setLogoMsg('error', 'PNG · JPG · WebP 이미지 파일만 올릴 수 있습니다.'); return; }
-    if (file.size > LOGO_MAX_FILE_BYTES) { setLogoMsg('error', '파일이 너무 큽니다. 5MB 이하 이미지를 올려 주세요.'); return; }
+    if (!typeOk) { showToast('PNG · JPG · WebP 이미지 파일만 올릴 수 있습니다.'); return; }
+    if (file.size > LOGO_MAX_FILE_BYTES) { showToast('파일이 너무 큽니다. 5MB 이하 이미지를 올려 주세요.'); return; }
 
-    setLogoMsg(null);
-    const status = $('logoUploadStatus');
-    if (status) status.textContent = '이미지를 축소·압축하는 중…';
     try {
       const out = await compressLogo(file);
       if (!out || !out.dataUrl) throw new Error('encode');
@@ -909,11 +870,11 @@
       renderLogoControls();
       render(readForm());
       const tooBig = out.dataUrl.length > LOGO_MAX_DATA_BYTES;
-      setLogoMsg(tooBig ? 'error' : 'ok', tooBig
-        ? `이미지를 더 줄이지 못했습니다(${out.w}×${out.h}px · ${logoSizeKb(out.dataUrl)}KB). 단순한 로고(투명 배경 PNG·WebP)로 다시 시도해 주세요.`
-        : `로고를 저장했습니다 (${out.w}×${out.h}px · 약 ${logoSizeKb(out.dataUrl)}KB). 견적서에 바로 반영됩니다.`);
+      showToast(tooBig
+        ? `이미지를 더 줄이지 못했습니다 (${logoSizeKb(out.dataUrl)}KB). 투명 배경 PNG·WebP로 다시 시도해 주세요.`
+        : `로고를 저장했습니다 (${out.w}×${out.h}px · 약 ${logoSizeKb(out.dataUrl)}KB)`);
     } catch (_) {
-      setLogoMsg('error', '이미지를 처리하지 못했습니다. 다른 PNG·JPG·WebP 파일로 다시 시도해 주세요.');
+      showToast('이미지를 처리하지 못했습니다. 다른 PNG·JPG·WebP 파일로 다시 시도해 주세요.');
       renderLogoControls();
     }
   }
@@ -924,17 +885,297 @@
     saveJson(PROFILE_KEY, profile);
     renderLogoControls();
     render(readForm());
-    setLogoMsg('ok', '로고 이미지를 지웠습니다. 이제 상호명만 표시됩니다.');
+    showToast('로고 이미지를 지웠습니다. 이제 상호명만 표시됩니다.');
   }
 
-  function resetLogoSetting() {
-    profile.logoType = 'text';
-    profile.logoIcon = 'bag';
-    profile.logoImage = '';
-    saveJson(PROFILE_KEY, profile);
-    renderLogoControls();
+  /* ------------------------- 발신자 서명 (캔버스 패드) ------------------------- */
+  // 무료: 그리기 + 이번 견적에 한 번 적용. PRO: 내 정보에 저장해 새 견적에서도 재사용.
+  const SIGN_MAX_WIDTH = 600;   // 저장하는 서명 이미지의 최대 가로 픽셀
+  const SIGN_INK = '#1A202C';
+  let signStrokes = [];         // [[{x, y}, ...], ...] 캔버스 CSS 좌표
+  let signDrawing = false;
+  let signPadSize = { w: 0, h: 0 };
+
+  function signPadDpr() {
+    return Math.max(2, Math.min(3, Number(window.devicePixelRatio) || 1));
+  }
+
+  function initSignPad() {
+    const pad = $('signPad');
+    if (!pad) return;
+    const rect = pad.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const dpr = signPadDpr();
+    signPadSize = { w: rect.width, h: rect.height };
+    pad.width = Math.round(rect.width * dpr);
+    pad.height = Math.round(rect.height * dpr);
+    const ctx = pad.getContext('2d');
+    if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    drawSignStrokes();
+  }
+
+  function paintStrokes(ctx) {
+    ctx.lineWidth = 2.2;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = SIGN_INK;
+    ctx.fillStyle = SIGN_INK;
+    signStrokes.forEach((stroke) => {
+      if (!stroke.length) return;
+      if (stroke.length === 1) {
+        // 점만 찍은 경우도 보이게
+        ctx.beginPath();
+        ctx.arc(stroke[0].x, stroke[0].y, 1.1, 0, Math.PI * 2);
+        ctx.fill();
+        return;
+      }
+      ctx.beginPath();
+      stroke.forEach((pt2, i) => { if (i === 0) ctx.moveTo(pt2.x, pt2.y); else ctx.lineTo(pt2.x, pt2.y); });
+      ctx.stroke();
+    });
+  }
+
+  function drawSignStrokes() {
+    const pad = $('signPad');
+    if (!pad) return;
+    const ctx = pad.getContext('2d');
+    if (!ctx) return;
+    ctx.clearRect(0, 0, signPadSize.w || pad.width, signPadSize.h || pad.height);
+    paintStrokes(ctx);
+    const hint = $('signPadHint');
+    if (hint) hint.hidden = signStrokes.length > 0;
+  }
+
+  function signPointFromEvent(e) {
+    const pad = $('signPad');
+    const rect = pad.getBoundingClientRect();
+    return {
+      x: Math.min(Math.max(e.clientX - rect.left, 0), rect.width),
+      y: Math.min(Math.max(e.clientY - rect.top, 0), rect.height)
+    };
+  }
+
+  function clearSignPad() {
+    signStrokes = [];
+    drawSignStrokes();
+  }
+
+  function signHasInk() {
+    return signStrokes.some((s) => s.length > 0);
+  }
+
+  // 그린 서명에서 여백을 잘라내고 가로 600px 이내 PNG(투명 배경)로 만든다.
+  function exportSignature() {
+    if (!signHasInk()) return '';
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    signStrokes.forEach((stroke) => stroke.forEach((p) => {
+      if (p.x < minX) minX = p.x;
+      if (p.y < minY) minY = p.y;
+      if (p.x > maxX) maxX = p.x;
+      if (p.y > maxY) maxY = p.y;
+    }));
+    const padW = signPadSize.w || 1;
+    const padH = signPadSize.h || 1;
+    const margin = 5;
+    minX = Math.max(0, minX - margin);
+    minY = Math.max(0, minY - margin);
+    maxX = Math.min(padW, maxX + margin);
+    maxY = Math.min(padH, maxY + margin);
+    const cropW = Math.max(8, maxX - minX);
+    const cropH = Math.max(8, maxY - minY);
+    const dpr = signPadDpr();
+    const scale = Math.min(1, SIGN_MAX_WIDTH / (cropW * dpr));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(cropW * dpr * scale));
+    canvas.height = Math.max(1, Math.round(cropH * dpr * scale));
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return '';
+    const k = dpr * scale;
+    ctx.setTransform(k, 0, 0, k, -minX * k, -minY * k);
+    paintStrokes(ctx);
+    try { return canvas.toDataURL('image/png'); } catch (_) { return ''; }
+  }
+
+  function setSignMsg(type, text) {
+    const el = $('signMsg');
+    if (!el) return;
+    if (!text) {
+      el.style.display = 'none';
+      el.textContent = '';
+      el.className = 'license-msg';
+      return;
+    }
+    el.className = `license-msg is-${type}`;
+    el.textContent = text;
+    el.style.display = 'block';
+  }
+
+  // 견적서 하단 상태 줄과 모달 안 버튼 표시를 지금 상태에 맞춘다.
+  function refreshSignatureUi() {
+    const saved = String(profile.signature || '');
+    const applied = !!currentSignature;
+    const isSaved = applied && !!saved && currentSignature === saved;
+
+    const status = $('signStatus');
+    if (status) {
+      if (!applied) status.textContent = '서명 없음 · 하단에 서명 없이 출력됩니다';
+      else if (isSaved) status.textContent = '저장된 서명 사용 중 · 새 견적에도 그대로 적용됩니다';
+      else if (isPro) status.textContent = '이번 견적에만 적용됨 · 내 정보에 저장하면 매번 쓸 수 있습니다';
+      else status.textContent = '서명 적용됨 · 이번 견적에만 적용됩니다 (새 견적에서는 사라짐)';
+    }
+    const openBtn = $('signatureBtn');
+    if (openBtn) openBtn.classList.toggle('is-applied', applied);
+
+    const savedBox = $('signSavedBox');
+    if (savedBox) {
+      const showSaved = isPro && !!saved;
+      savedBox.hidden = !showSaved;
+      const img = $('signSavedPreview');
+      if (img) {
+        if (showSaved) img.src = saved;
+        else img.removeAttribute('src');
+      }
+    }
+    const saveBtn = $('signSaveBtn');
+    if (saveBtn) saveBtn.hidden = !(applied && !isSaved);
+    const proHint = $('signProHint');
+    if (proHint) {
+      const showHint = applied && !isSaved;
+      proHint.hidden = !showHint;
+      if (showHint) {
+        proHint.textContent = isPro
+          ? '내 정보에 저장하면 새 견적에서 다시 그리지 않아도 됩니다.'
+          : '무료는 이번 견적에만 적용됩니다. PRO는 서명을 내 정보에 저장해 새 견적에서도 그대로 씁니다.';
+      }
+    }
+    const removeBtn = $('signRemoveBtn');
+    if (removeBtn) removeBtn.hidden = !applied;
+  }
+
+  function openSignatureModal() {
+    signDrawing = false;
+    signStrokes = [];
+    setSignMsg(null);
+    showModal('signatureModal');
+    refreshSignatureUi();
+    requestAnimationFrame(() => {
+      initSignPad();
+      const pad = $('signPad');
+      if (pad) { try { pad.focus({ preventScroll: true }); } catch (_) { pad.focus(); } }
+    });
+  }
+
+  function applySignatureToQuote() {
+    if (!signHasInk()) {
+      setSignMsg('error', '서명을 먼저 그려 주세요.');
+      return;
+    }
+    const dataUrl = exportSignature();
+    if (!dataUrl) {
+      setSignMsg('error', '서명을 저장하지 못했습니다. 다시 그려 주세요.');
+      return;
+    }
+    currentSignature = dataUrl;
+    signatureSuppressed = false;
+    saveState();
     render(readForm());
-    setLogoMsg('ok', '로고 설정을 기본값(상호명만)으로 초기화했습니다.');
+    hideModal('signatureModal');
+    showToast('이번 견적에 발신자 서명을 넣었습니다.');
+  }
+
+  function saveSignatureToProfile() {
+    if (!currentSignature) {
+      setSignMsg('error', '먼저 서명을 그리고 [이번 견적에 적용]을 눌러 주세요.');
+      return;
+    }
+    if (!isPro) { openProGate('signature'); return; }
+    const before = String(profile.signature || '');
+    profile.signature = currentSignature;
+    if (saveJson(PROFILE_KEY, profile)) {
+      setSignMsg('ok', '내 정보에 저장했습니다. 새 견적에도 이 서명이 그대로 들어갑니다.');
+      showToast('서명을 내 정보에 저장했습니다');
+      refreshSignatureUi();
+    } else {
+      profile.signature = before;
+      setSignMsg('error', '저장 공간이 가득 차 서명을 저장하지 못했습니다. 오래된 견적을 지운 뒤 다시 시도해 주세요.');
+    }
+  }
+
+  function removeSignatureFromQuote() {
+    currentSignature = '';
+    signatureSuppressed = true;
+    saveState();
+    render(readForm());
+    refreshSignatureUi();
+    setSignMsg('ok', '이번 견적에서 서명을 뺐습니다. 저장된 서명은 그대로 남아 있습니다.');
+  }
+
+  function bindSignatureEvents() {
+    const pad = $('signPad');
+    if (pad) {
+      pad.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        e.preventDefault();
+        try { pad.setPointerCapture(e.pointerId); } catch (_) { }
+        signDrawing = true;
+        signStrokes.push([signPointFromEvent(e)]);
+        drawSignStrokes();
+        setSignMsg(null);
+      });
+      pad.addEventListener('pointermove', (e) => {
+        if (!signDrawing) return;
+        e.preventDefault();
+        const stroke = signStrokes[signStrokes.length - 1];
+        if (!stroke) return;
+        stroke.push(signPointFromEvent(e));
+        drawSignStrokes();
+      });
+      const endStroke = (e) => {
+        if (!signDrawing) return;
+        signDrawing = false;
+        try { pad.releasePointerCapture(e.pointerId); } catch (_) { }
+      };
+      pad.addEventListener('pointerup', endStroke);
+      pad.addEventListener('pointercancel', endStroke);
+      // 캔버스 밖으로 나가도 그리던 선은 마무리한다
+      window.addEventListener('pointerup', () => { signDrawing = false; });
+    }
+
+    const btn = $('signatureBtn');
+    if (btn) btn.addEventListener('click', openSignatureModal);
+    const clearBtn = $('signClearBtn');
+    if (clearBtn) clearBtn.addEventListener('click', () => { clearSignPad(); setSignMsg(null); });
+    const applyBtn = $('signApplyBtn');
+    if (applyBtn) applyBtn.addEventListener('click', applySignatureToQuote);
+    const saveBtn = $('signSaveBtn');
+    if (saveBtn) saveBtn.addEventListener('click', saveSignatureToProfile);
+    const removeBtn = $('signRemoveBtn');
+    if (removeBtn) removeBtn.addEventListener('click', removeSignatureFromQuote);
+
+    const useSaved = $('signSavedUseBtn');
+    if (useSaved) useSaved.addEventListener('click', () => {
+      if (!profile.signature) return;
+      currentSignature = profile.signature;
+      signatureSuppressed = false;
+      saveState();
+      render(readForm());
+      hideModal('signatureModal');
+      showToast('저장된 서명을 이번 견적에 적용했습니다.');
+    });
+    const delSaved = $('signSavedDelBtn');
+    if (delSaved) delSaved.addEventListener('click', () => {
+      if (!profile.signature) return;
+      profile.signature = '';
+      saveJson(PROFILE_KEY, profile);
+      refreshSignatureUi();
+      setSignMsg('ok', '저장된 서명을 삭제했습니다. 이번 견적에 넣은 서명은 그대로 남아 있습니다.');
+    });
+
+    window.addEventListener('resize', () => {
+      const modal = $('signatureModal');
+      if (modal && modal.style.display !== 'none') initSignPad();
+    });
   }
 
   /* ------------------------- 토스트 / 클립보드 ------------------------- */
@@ -1062,6 +1303,15 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
     renderQuoteLists();
     renderPresetList();
     renderLogoControls();
+    // PRO로 저장해 둔 서명(또는 PRO로 저장한 견적의 서명)이 있으면 바로 불러온다
+    if (!currentSignature && !signatureSuppressed) {
+      const restore = savedSignature || profile.signature || '';
+      if (restore) {
+        currentSignature = restore;
+        saveState();
+        render(readForm());
+      }
+    }
   }
 
   /* ------------------------- 초기화 및 이벤트 ------------------------- */
@@ -1088,14 +1338,20 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
 
     // 기본값 로드
     const saved = loadJson(STORE_KEY, {});
-    const state = Object.assign({}, DEFAULTS, saved || {});
+    const state = normalizeState(Object.assign({}, DEFAULTS, saved || {}));
 
     // 내 고정 정보: 저장된 프로필이 없으면 기존 일감 상태에서 이관(마이그레이션)
     const storedProfile = loadJson(PROFILE_KEY, null);
     profile = Object.assign({}, pick(DEFAULTS, PROFILE_FIELDS), storedProfile || pick(saved, PROFILE_FIELDS));
+    if (profile.logoType !== 'upload') profile.logoType = 'text';  // 업종 아이콘 설정은 없어졌다
+    if (typeof profile.signature !== 'string') profile.signature = '';
     PROFILE_FIELDS.forEach((k) => {
       if (profile[k] !== undefined && profile[k] !== null) state[k] = profile[k];
     });
+    // 무료로 남은 서명은 되살리지 않는다. PRO 확인 후 markPro()에서 저장본을 불러온다.
+    savedSignature = String(state.signature || '');
+    signatureSuppressed = !!state.signatureOff;
+    currentSignature = '';
 
     // 최근 견적·저장한 견적·맞춤 프리셋
     lastQuote = loadJson(LAST_KEY, null);
@@ -1112,6 +1368,11 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
       if (!el) return;
       if (state[k] !== undefined && state[k] !== null) el.value = state[k];
       el.addEventListener('input', () => {
+        const fmt = FIELD_FORMATTERS[k];
+        if (fmt) {
+          const next = fmt(el.value);
+          if (next !== el.value) el.value = next;
+        }
         saveState();
         render(readForm());
       });
@@ -1318,10 +1579,10 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
     if (infoForm) {
       infoForm.addEventListener('submit', (e) => { e.preventDefault(); saveInfoForm(); });
       // 고치기 시작하면 이전 저장·오류 안내는 지운다
-      infoForm.addEventListener('input', () => { setInfoSaveMsg(null); setLogoMsg(null); });
+      infoForm.addEventListener('input', () => { setInfoSaveMsg(null); });
     }
 
-    // 로고 방식: 상호명만(무료·기본) / 업종 아이콘(무료) / 내 이미지(PRO)
+    // 로고 방식: 상호명만(무료·기본) / 내 로고 이미지(PRO)
     document.querySelectorAll('.logo-option').forEach((btn) => {
       btn.addEventListener('click', () => {
         const t = btn.getAttribute('data-logo-type');
@@ -1330,29 +1591,14 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
         saveJson(PROFILE_KEY, profile);
         renderLogoControls();
         render(readForm());
-        setLogoMsg(null);
       });
     });
-    const iconPicker = $('logoIconPicker');
-    if (iconPicker) {
-      iconPicker.addEventListener('click', (e) => {
-        const b = e.target.closest && e.target.closest('[data-logo-icon]');
-        if (!b) return;
-        profile.logoIcon = b.getAttribute('data-logo-icon');
-        profile.logoType = 'icon';
-        saveJson(PROFILE_KEY, profile);
-        renderLogoControls();
-        render(readForm());
-        setLogoMsg(null);
-      });
-    }
     on('logoFileInput', 'change', (e) => {
       const f = e.target.files && e.target.files[0];
       if (f) handleLogoFile(f);
       e.target.value = '';
     });
     on('logoClearBtn', 'click', clearLogoImage);
-    on('logoResetBtn', 'click', resetLogoSetting);
     on('logoJumpBtn', 'click', () => {
       hideModal('infoModal');
       const box = $('logoBox');
@@ -1362,6 +1608,9 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
       if (first) setTimeout(() => { try { first.focus({ preventScroll: true }); } catch (_) { first.focus(); } }, 300);
     });
     on('modalSaveBtn', 'click', () => { saveQuoteToHistory(); renderQuoteLists(); });
+
+    // 발신자 서명 모달 (캔버스 패드)
+    bindSignatureEvents();
 
     // PRO 안내 모달 → 라이선스 안내 모달
     on('quotesProBtn', 'click', () => { hideModal('quotesModal'); openProGate('history'); });
@@ -1421,7 +1670,10 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
 
   function saveState() {
     const s = readForm();
-    saveJson(STORE_KEY, s);
+    // 무료로 그린 발신자 서명은 이 기기에 남기지 않는다 (새로고침하면 사라짐)
+    const stored = Object.assign({}, s);
+    if (!isPro) stored.signature = '';
+    saveJson(STORE_KEY, stored);
     // 내 고정 정보는 일감 상태와 분리해 따로 보관한다. (로고 설정은 폼 필드가 아니라 profile 에 남긴다)
     profile = Object.assign({}, profile, pick(s, PROFILE_FIELDS));
     saveJson(PROFILE_KEY, profile);
@@ -1438,7 +1690,7 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
 
   function quoteHasContent(s) {
     if (!s) return false;
-    if ((s.clientName || '').trim() || (s.clientContact || '').trim() || (s.jobTitle || '').trim()) return true;
+    if ((s.clientName || '').trim() || (s.clientContactName || '').trim() || (s.clientPhone || '').trim() || (s.jobTitle || '').trim()) return true;
     return num(s.hours) > 0 || num(s.targetNet) > 0 || num(s.directCost) > 0 || num(s.plannedBudget) > 0 || num(s.revisions) > 0;
   }
 
@@ -1485,12 +1737,13 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
   }
 
   function openProGate(kind) {
-    const titles = { history: '견적 저장 · 히스토리', preset: '맞춤 단가 프리셋', backup: 'JSON 백업 / 불러오기', logo: '견적서 로고 이미지 업로드' };
+    const titles = { history: '견적 저장 · 히스토리', preset: '맞춤 단가 프리셋', backup: 'JSON 백업 / 불러오기', logo: '견적서 로고 이미지 업로드', signature: '발신자 서명 저장' };
     const descs = {
       history: `무료 버전은 최근 견적 1건까지 저장됩니다. PRO는 견적을 최대 ${PRO_HISTORY_LIMIT}건까지 보관하고, 목록에서 한 번에 불러와 복제하거나 개별 삭제할 수 있습니다.`,
       preset: `무료 버전은 맞춤 프리셋 1개까지 저장됩니다. PRO는 여러 개(최대 ${PRO_PRESET_LIMIT}개)를 저장해 두고 이름만 보고 원클릭으로 적용할 수 있습니다.`,
       backup: '내 정보·맞춤 프리셋·견적 히스토리를 JSON 파일 하나로 내려받고, 다른 기기나 브라우저에서 그대로 복원하는 기능은 PRO에 포함됩니다.',
-      logo: '내 로고 이미지 업로드는 PRO에 포함됩니다. PNG·JPG·WebP 파일을 가로세로 512px·100KB 이하로 자동 변환해 저장하며, 무료 버전에서도 상호명만 표시하거나 업종 아이콘 5종(가방·펜·카메라·코드·팔레트)을 골라 견적서에 쓸 수 있습니다.'
+      logo: '내 로고 이미지 업로드는 PRO에 포함됩니다. PNG·JPG·WebP 파일을 512px·100KB 이하로 자동 변환해 저장하며, 무료 버전에서도 상호명만 표시로 견적서를 깔끔하게 쓸 수 있습니다.',
+      signature: '서명을 그리고 이번 견적에 적용하는 것은 무료입니다. PRO는 서명을 내 정보에 저장해 두고 새 견적에서도 다시 그릴 필요 없이 그대로 쓸 수 있습니다.'
     };
     const t = $('proGateTitle');
     if (t) t.textContent = `⚡ ${titles[kind] || 'PRO 전용 기능'}`;
@@ -1512,11 +1765,17 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
     if (pc) { pc.textContent = String(presets.length); pc.hidden = presets.length === 0; }
     const st = $('toolStatus');
     if (st) {
-      // 배지(불러오기 가능 건수)와 섞이지 않도록, 여기서는 '직접 저장' 한도만 적는다.
-      st.textContent = isPro
-        ? `PRO · 직접 저장 ${history.length}/${PRO_HISTORY_LIMIT}`
-        : `무료 · 직접 저장 ${history.length}/${hLimit}`;
+      st.textContent = isPro ? 'PRO' : '무료';
       st.title = `직접 저장 ${history.length}건 · 자동 보관 ${lastQuote ? 1 : 0}건 · 프리셋 ${presets.length}개`;
+    }
+    const cs = $('toolChipSaved');
+    if (cs) {
+      cs.textContent = `저장 ${history.length}/${hLimit}`;
+      cs.title = `직접 저장 ${history.length}/${hLimit} · 자동 보관 ${lastQuote ? 1 : 0}/1`;
+    }
+    const cp = $('toolChipPreset');
+    if (cp) {
+      cp.textContent = `프리셋 ${presets.length}/${isPro ? PRO_PRESET_LIMIT : FREE_PRESET_LIMIT}`;
     }
     document.querySelectorAll('.pro-chip').forEach((el) => { el.style.display = isPro ? 'none' : ''; });
   }
@@ -1668,7 +1927,6 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
   function openInfoModal() {
     syncInfoFormFromProfile();
     renderLogoControls();
-    setLogoMsg(null);
     setInfoSaveMsg(null);
     const m = $('infoMsg');
     if (m) { m.style.display = 'none'; m.textContent = ''; m.className = 'license-msg'; }
@@ -1679,12 +1937,18 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
     const s = readForm();
     // 누르기 전 작성 중이던 견적은 최근 1건으로 자동 보관 (무료 포함)
     if (quoteHasContent(s)) {
-      lastQuote = { id: 'last', savedAt: Date.now(), total: compute(s).clientQuote, state: s };
+      lastQuote = {
+        id: 'last', savedAt: Date.now(), total: compute(s).clientQuote,
+        state: isPro ? s : Object.assign({}, s, { signature: '' })
+      };
       saveJson(LAST_KEY, lastQuote);
     }
     JOB_FIELDS.forEach((k) => { const el = $(k); if (el) el.value = JOB_RESET[k]; });
     document.querySelectorAll('.preset-btn').forEach((b) => b.classList.remove('is-active'));
     applyProfileToForm();
+    // 새 견적에서도 PRO로 저장해 둔 서명은 그대로 다시 쓴다.
+    signatureSuppressed = false;
+    currentSignature = isPro && profile.signature ? profile.signature : '';
     quoteStamp = todayStamp();
     if ($('quoteNoInput')) $('quoteNoInput').value = makeQuoteNumber(true);
     saveState();
@@ -1695,7 +1959,7 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
 
   function loadQuote(item) {
     if (!item || !item.state) return;
-    const snapshot = item.state;
+    const snapshot = normalizeState(item.state);
     FIELDS.forEach((k) => {
       const el = $(k);
       if (!el) return;
@@ -1706,6 +1970,9 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
       const el = $(k);
       if (el && profile[k]) el.value = profile[k];
     });
+    // 서명: 그 견적에 찍혔던 서명이 있으면 그대로, 없으면 PRO 저장 서명을 쓴다.
+    signatureSuppressed = !!snapshot.signatureOff;
+    currentSignature = String(snapshot.signature || ((isPro && !signatureSuppressed) ? (profile.signature || '') : ''));
     // 문서번호·발행일·유효기간은 오늘 기준으로 새로 채번
     quoteStamp = todayStamp();
     if ($('quoteNoInput')) $('quoteNoInput').value = makeQuoteNumber(true);
@@ -1735,7 +2002,7 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
       clientName: (s.clientName || '').trim(),
       jobTitle: (s.jobTitle || '').trim(),
       total: c.clientQuote,
-      state: s
+      state: isPro ? s : Object.assign({}, s, { signature: '' })
     });
     saveJson(HISTORY_KEY, history);
     renderQuoteLists();
@@ -1808,7 +2075,7 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
       type: 'quoteright-backup',
       version: 1,
       exportedAt: new Date().toISOString(),
-      profile: Object.assign({}, pick(readForm(), PROFILE_FIELDS), pick(profile, LOGO_FIELDS)),
+      profile: Object.assign({}, pick(readForm(), PROFILE_FIELDS), pick(profile, LOGO_FIELDS.concat(['signature']))),
       presets,
       history,
       lastQuote
@@ -1844,7 +2111,7 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
       let addedHistory = 0;
       let addedPresets = 0;
       if (data.profile && typeof data.profile === 'object') {
-        profile = Object.assign({}, profile, pick(data.profile, PROFILE_FIELDS));
+        profile = Object.assign({}, profile, pick(data.profile, PROFILE_FIELDS.concat(['signature'])));
         saveJson(PROFILE_KEY, profile);
         applyProfileToForm();
         renderLogoControls();

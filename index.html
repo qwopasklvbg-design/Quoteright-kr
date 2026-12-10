@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>견적라이트 (QuoteRight) — 1인 프리랜서 외주 견적·실수령 역산기</title>
   <meta name="description" content="외주 맡고 후회하지 마세요. 비사업자 3.3% 원천징수와 일반과세자 부가세 10%를 구분해 역산하고, 플랫폼 수수료와 추가 수정까지 반영한 적정 견적서를 60초 만에 카톡과 PDF로 만듭니다.">
-  <link rel="stylesheet" href="styles.css?v=20261210i">
+  <link rel="stylesheet" href="styles.css?v=20261210j">
 </head>
 <body>
   <!-- 헤더 / 내비 -->
@@ -55,7 +55,7 @@
         <div class="card panel-card tool-card">
           <div class="tool-head">
             <h3 class="panel-title">내 견적 도구</h3>
-            <span class="tool-status" id="toolStatus">무료 · 직접 저장 0/1</span>
+            <a class="tool-help-link" href="#faq">저장 한도 자세히</a>
           </div>
           <div class="tool-grid">
             <button type="button" id="newQuoteBtn" class="btn btn-primary tool-btn"><span class="btn-icon">＋</span> 새 견적</button>
@@ -66,7 +66,12 @@
             <button type="button" id="presetsBtn" class="btn btn-outline tool-btn tool-btn-sm">🏷 단가 프리셋<span class="tool-count" id="presetCount" hidden>0</span></button>
             <button type="button" id="myInfoBtn" class="btn btn-outline tool-btn tool-btn-sm">👤 내 정보 · 백업</button>
           </div>
-          <p class="field-hint tool-hint">상호·연락처·세무 유형·기본 시급은 <strong>내 정보</strong>로, 견적서 상호 로고는 <strong>2. 기본 정보</strong> 카드에서 설정해 [새 견적]을 눌러도 유지됩니다. <strong>직접 저장</strong>은 무료 1건·PRO 50건, <strong>자동 보관</strong>은 [새 견적] 직전 견적 1건으로 무료도 [불러오기]에서 복제할 수 있습니다.</p>
+          <p class="field-hint tool-hint">내 정보와 프리셋은 이 기기에만 저장됩니다.</p>
+          <div class="tool-chips">
+            <span class="tool-chip is-plan" id="toolStatus">무료</span>
+            <span class="tool-chip" id="toolChipSaved">저장 0/1</span>
+            <span class="tool-chip" id="toolChipPreset">프리셋 0/1</span>
+          </div>
         </div>
 
         <!-- 1. 업종별 프리셋 -->
@@ -106,8 +111,18 @@
               <input type="text" id="bizName" placeholder="예: 스튜디오 여름">
             </div>
             <div class="form-group">
-              <label for="clientName">클라이언트(고객사)명</label>
-              <input type="text" id="clientName" placeholder="예: (주)알파상사">
+              <label for="bizPhone">연락처</label>
+              <input type="tel" id="bizPhone" placeholder="010-0000-0000">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="bizEmail">이메일</label>
+              <input type="email" id="bizEmail" placeholder="name@example.com">
+            </div>
+            <div class="form-group">
+              <label for="bizBank">입금 계좌번호 (견적서 하단 표기용)</label>
+              <input type="text" id="bizBank" placeholder="예: 카카오뱅크 3333-01-xxxxxxx">
             </div>
           </div>
 
@@ -115,67 +130,47 @@
           <div class="logo-box logo-box-main" id="logoBox">
             <div class="logo-box-head">
               <strong>견적서 상호 로고</strong>
-              <span class="logo-box-hint">견적서 상단에 표시 · 내 정보로 저장</span>
-            </div>
-            <div class="logo-sample-row">
-              <span class="logo-sample-label">견적서 미리보기</span>
-              <span class="logo-sample" id="logoSample"></span>
+              <span class="logo-box-hint">내 정보에 저장 · 견적서 상단에 표시</span>
             </div>
             <div class="logo-options" role="radiogroup" aria-label="견적서 로고 방식">
               <button type="button" class="logo-option is-active" data-logo-type="text" role="radio" aria-checked="true">
                 <span class="logo-option-name">상호명만</span>
                 <span class="logo-option-tag">기본 · 무료</span>
               </button>
-              <button type="button" class="logo-option" data-logo-type="icon" role="radio" aria-checked="false">
-                <span class="logo-option-name">업종 아이콘</span>
-                <span class="logo-option-tag">5종 · 무료</span>
-              </button>
               <button type="button" class="logo-option" data-logo-type="upload" role="radio" aria-checked="false">
                 <span class="logo-option-name">내 로고 이미지</span>
-                <span class="logo-option-tag">업로드 <span class="pro-chip">PRO</span></span>
+                <span class="logo-option-tag"><span class="pro-chip">PRO</span> 업로드</span>
               </button>
             </div>
-            <div class="logo-icon-picker" id="logoIconPicker" role="radiogroup" aria-label="업종 아이콘 선택" hidden></div>
             <div class="logo-upload" id="logoUploadBox" hidden>
               <img id="logoPreview" class="logo-preview" alt="업로드한 로고 미리보기" hidden>
               <div class="logo-upload-actions">
                 <label class="btn btn-outline btn-xs file-btn" for="logoFileInput" id="logoFileLabel">이미지 선택</label>
                 <input type="file" id="logoFileInput" accept="image/png,image/jpeg,image/webp" hidden>
-                <button type="button" id="logoClearBtn" class="btn btn-ghost btn-xs" disabled title="업로드한 로고 이미지만 지우고, 선택한 방식은 상호명만 표시로 돌아갑니다">로고 지우기</button>
+                <button type="button" id="logoClearBtn" class="btn btn-ghost btn-xs" disabled>로고 지우기</button>
               </div>
-              <p class="logo-upload-status" id="logoUploadStatus"></p>
-              <p class="logo-action-note"><strong>이미지 교체</strong>는 지금 로고를 새 파일로 바꾸고, <strong>로고 지우기</strong>는 업로드한 이미지만 삭제합니다. 아이콘까지 포함해 처음 상태로 되돌리려면 아래 <strong>상호명만으로 초기화</strong>를 누르세요.</p>
             </div>
-            <p class="logo-limit-note">PRO 이미지 로고: <strong>PNG·JPG·WebP</strong> 파일을 <strong>가로세로 512px·100KB 이하</strong>로 자동 변환해 저장</p>
-            <div class="logo-box-foot">
-              <button type="button" id="logoResetBtn" class="btn btn-ghost btn-xs">상호명만으로 초기화</button>
-              <span class="logo-box-foot-hint">방식·아이콘·이미지를 기본값 ‘상호명만’으로</span>
-            </div>
-            <div id="logoMsg" class="license-msg" role="status" aria-live="polite" style="display:none;"></div>
+            <p class="logo-limit-note"><span class="pro-chip">PRO</span> PNG·JPG·WebP · 최대 512px·100KB 자동 최적화</p>
           </div>
           <div class="form-row">
             <div class="form-group">
-              <label for="bizPhone">연락처</label>
-              <input type="tel" id="bizPhone" placeholder="010-0000-0000">
-            </div>
-            <div class="form-group">
-              <label for="bizEmail">이메일</label>
-              <input type="email" id="bizEmail" placeholder="name@example.com">
-            </div>
-          </div>
-          <div class="form-row">
-            <div class="form-group">
-              <label for="clientContact">고객 담당자 연락처 (선택)</label>
-              <input type="text" id="clientContact" placeholder="예: 김과장 010-0000-0000">
+              <label for="clientName">클라이언트(고객사)명</label>
+              <input type="text" id="clientName" placeholder="예: (주)알파상사">
             </div>
             <div class="form-group">
               <label for="jobTitle">프로젝트명</label>
               <input type="text" id="jobTitle" placeholder="예: 브랜드 웹페이지 디자인">
             </div>
           </div>
-          <div class="form-group">
-            <label for="bizBank">입금 계좌번호 (견적서 하단 표기용)</label>
-            <input type="text" id="bizBank" placeholder="예: 카카오뱅크 3333-01-xxxxxxx">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="clientContactName">고객 담당자명 (선택)</label>
+              <input type="text" id="clientContactName" placeholder="예: 김과장" autocomplete="off">
+            </div>
+            <div class="form-group">
+              <label for="clientPhone">고객 담당자 전화번호 (선택)</label>
+              <input type="tel" id="clientPhone" placeholder="010-0000-0000" inputmode="tel" autocomplete="off">
+            </div>
           </div>
           <div class="form-row">
             <div class="form-group">
@@ -335,6 +330,12 @@
               <span class="btn-icon">📄</span> PDF 저장 / 인쇄
             </button>
             <p class="print-hint">인쇄 창에서 'PDF로 저장'을 선택하세요.</p>
+            <div class="sign-open-row">
+              <button id="signatureBtn" type="button" class="btn btn-outline btn-block sign-open-btn">
+                <span class="btn-icon">✍️</span> 발신자 서명
+              </button>
+              <p class="sign-status" id="signStatus">서명 없음 · 하단에 서명 없이 출력됩니다</p>
+            </div>
           </div>
         </div>
 
@@ -390,8 +391,13 @@
             </tr>
             <tr>
               <th scope="row">상호 로고</th>
-              <td class="col-free">상호명 · 아이콘 5종</td>
+              <td class="col-free">상호명</td>
               <td class="col-pro"><strong>내 로고 업로드</strong></td>
+            </tr>
+            <tr>
+              <th scope="row">발신자 서명</th>
+              <td class="col-free">1회 적용</td>
+              <td class="col-pro"><strong>저장 후 매번 재사용</strong></td>
             </tr>
             <tr>
               <th scope="row">견적 저장 · 복제</th>
@@ -453,6 +459,27 @@
           </div>
         </details>
         <details class="faq-item">
+          <summary>내 견적 도구에 무엇이 얼마나 저장되나요?</summary>
+          <div class="faq-body">
+            <p>내 정보·맞춤 프리셋·저장한 견적은 서버가 아니라 <strong>이 브라우저(localStorage)</strong>에만 저장됩니다. 기기나 브라우저가 바뀌면 자동으로 옮겨지지 않습니다.</p>
+            <p><strong>자동 보관</strong>은 [새 견적]을 누를 때 직전 견적 1건을 남기는 것으로 무료도 [불러오기]에서 복제할 수 있습니다. <strong>직접 저장</strong>은 무료 1건 · PRO 50건, <strong>맞춤 단가 프리셋</strong>은 무료 1개 · PRO 여러 개, <strong>로고 이미지와 발신자 서명</strong>은 내 정보에 저장되어 [새 견적]에서도 유지됩니다.</p>
+          </div>
+        </details>
+        <details class="faq-item">
+          <summary>발신자 서명은 어떻게 넣나요?</summary>
+          <div class="faq-body">
+            <p>견적서 미리보기 위의 <strong>발신자 서명</strong> 버튼을 누르고, 열린 칸에 마우스나 손가락으로 서명한 뒤 <strong>이번 견적에 적용</strong>을 누르면 견적서 하단 상호명 옆에 찍힙니다.</p>
+            <p>그리는 것과 이번 견적에 한 번 적용하는 것은 무료입니다. 무료로 그린 서명은 새로고침하거나 [새 견적]을 누르면 사라집니다. PRO는 <strong>내 정보에 저장</strong>해 두고 새 견적에서도 그대로 다시 씁니다.</p>
+            <p>서명을 넣지 않은 견적은 하단에 상호명만 표시되고, (인) 같은 빈 표기는 찍히지 않습니다.</p>
+          </div>
+        </details>
+        <details class="faq-item">
+          <summary>서명에 법적 효력이 있나요?</summary>
+          <div class="faq-body">
+            <p>이 서명은 <strong>법적 효력이 있는 공인전자서명이 아니라, 견적서 화면에 찍히는 서명</strong>입니다. 계약 증빙이 필요한 경우에는 별도의 전자서명 서비스를 이용해 주세요.</p>
+          </div>
+        </details>
+        <details class="faq-item">
           <summary>저장한 견적은 어디에 보관되나요? 다른 기기에서도 볼 수 있나요?</summary>
           <div class="faq-body">
             <p>내 정보·저장한 견적·맞춤 프리셋은 서버 계정이나 로그인 없이 <strong>이 브라우저(localStorage)</strong>에만 저장됩니다. 그래서 기기나 브라우저가 바뀌면 자동으로 연동되지 않습니다.</p>
@@ -497,6 +524,7 @@
         <ul class="pro-feature-list">
           <li>PDF 견적서 워터마크 영구 제거</li>
           <li>견적서에 내 로고 이미지 업로드 (PNG·JPG·WebP)</li>
+          <li>발신자 서명을 내 정보에 저장 · 새 견적에서 재사용</li>
           <li>견적 히스토리 최대 50건 저장 · 불러와 복제 · 개별 삭제</li>
           <li>맞춤 단가 프리셋 여러 개 저장 · 원클릭 적용</li>
           <li>내 정보 · 프리셋 · 히스토리 JSON 백업 / 불러오기 (기기 이동)</li>
@@ -679,6 +707,42 @@
     </div>
   </div>
 
+  <!-- 발신자 서명 모달 -->
+  <div id="signatureModal" class="modal-overlay no-print" style="display:none;">
+    <div class="modal-card modal-card-wide">
+      <div class="modal-header">
+        <h3>✍️ 발신자 서명</h3>
+        <button type="button" class="modal-close-btn" data-close-modal="signatureModal" aria-label="닫기">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-lead">견적서 하단 상호명 옆에 찍힐 손글씨 서명입니다. 아래 칸에 마우스나 손가락으로 서명해 주세요.</p>
+        <div class="sign-pad-wrap">
+          <canvas id="signPad" class="sign-pad" tabindex="0" aria-label="서명 그리는 칸"></canvas>
+          <span class="sign-pad-hint" id="signPadHint">여기에 서명</span>
+        </div>
+        <div class="sign-pad-actions">
+          <button type="button" id="signClearBtn" class="btn btn-outline">지우기</button>
+          <button type="button" id="signApplyBtn" class="btn btn-primary">이번 견적에 적용</button>
+        </div>
+        <div id="signMsg" class="license-msg" role="status" aria-live="polite" style="display:none;"></div>
+
+        <div class="sign-saved" id="signSavedBox" hidden>
+          <div class="sign-saved-head"><strong>내 정보에 저장된 서명</strong><span class="pro-chip">PRO</span></div>
+          <img id="signSavedPreview" class="sign-saved-img" alt="저장된 발신자 서명">
+          <div class="sign-saved-actions">
+            <button type="button" id="signSavedUseBtn" class="btn btn-outline btn-xs">이번 견적에 사용</button>
+            <button type="button" id="signSavedDelBtn" class="btn btn-ghost btn-xs">저장된 서명 삭제</button>
+          </div>
+        </div>
+
+        <button type="button" id="signSaveBtn" class="btn btn-outline btn-block" hidden>내 정보에 저장 (PRO) · 새 견적에서도 재사용</button>
+        <p class="sign-pro-hint" id="signProHint" hidden>PRO에서 내 정보에 저장하면 새 견적에도 서명이 그대로 들어갑니다.</p>
+        <button type="button" id="signRemoveBtn" class="btn btn-ghost btn-block" hidden>이번 견적에서 서명 빼기</button>
+        <p class="sign-legal-note">법적 효력이 있는 공인전자서명이 아니라, 견적서 화면에 찍히는 서명입니다.</p>
+      </div>
+    </div>
+  </div>
+
   <!-- PRO 안내 모달 -->
   <div id="proGateModal" class="modal-overlay no-print" style="display:none;">
     <div class="modal-card">
@@ -692,6 +756,7 @@
           <li>견적 히스토리 최대 50건 저장 · 복제 · 개별 삭제</li>
           <li>맞춤 단가 프리셋 여러 개 저장 · 원클릭 적용</li>
           <li>견적서에 내 로고 이미지 업로드 (PNG·JPG·WebP · 512px·100KB 이하 자동 변환)</li>
+          <li>발신자 서명을 내 정보에 저장 · 새 견적에서 재사용</li>
           <li>내 정보 · 프리셋 · 히스토리 JSON 백업 / 불러오기</li>
           <li>PDF 견적서 워터마크 제거</li>
         </ul>
@@ -704,6 +769,6 @@
   <!-- 토스트 -->
   <div id="toast" class="toast no-print" role="status" aria-live="polite"></div>
 
-  <script src="app.js?v=20261210i"></script>
+  <script src="app.js?v=20261210j"></script>
 </body>
 </html>

@@ -521,16 +521,17 @@ input[type="range"] {
   font-size: 0.98rem;
 }
 
-.tool-status {
-  font-size: 0.7rem;
+.tool-help-link {
+  font-size: 0.72rem;
   font-weight: 700;
   color: var(--brand-dark);
-  background: #fff;
-  border: 1px solid var(--brand-line);
-  border-radius: 20px;
-  padding: 3px 9px;
+  text-decoration: none;
+  border-bottom: 1px solid var(--brand-line);
   white-space: nowrap;
-  letter-spacing: -0.01em;
+}
+
+.tool-help-link:hover {
+  border-bottom-color: var(--brand);
 }
 
 .tool-grid {
@@ -575,6 +576,33 @@ input[type="range"] {
 .tool-hint {
   margin-top: 11px;
   font-size: 0.76rem;
+  margin-bottom: 0;
+}
+
+/* 저장 한도·플랜을 한눈에 보는 짧은 상태 칩 */
+.tool-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.tool-chip {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #475569;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 2px 9px;
+  white-space: nowrap;
+  letter-spacing: -0.01em;
+}
+
+.tool-chip.is-plan {
+  color: var(--brand-dark);
+  border-color: var(--brand-line);
+  background: var(--brand-light);
 }
 
 /* ---------------- 견적 목록 · 프리셋 목록 ---------------- */
@@ -808,7 +836,7 @@ input[type="range"] {
 
 .logo-options {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
 
@@ -861,45 +889,6 @@ input[type="range"] {
   line-height: 1.35;
 }
 
-.logo-icon-picker {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 6px;
-  margin-top: 10px;
-}
-
-.logo-icon-btn {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  padding: 8px 2px 6px;
-  border: 1.5px solid var(--border);
-  border-radius: 8px;
-  background: #fff;
-  color: var(--text-muted);
-  font-family: inherit;
-  font-size: 0.66rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: border-color .15s, background .15s;
-}
-
-.logo-icon-btn svg {
-  width: 22px;
-  height: 22px;
-}
-
-.logo-icon-btn:hover {
-  border-color: var(--brand-line);
-}
-
-.logo-icon-btn.is-active {
-  border-color: var(--brand);
-  background: var(--brand-light);
-  color: var(--brand-dark);
-}
-
 .logo-upload {
   margin-top: 10px;
   display: flex;
@@ -924,99 +913,11 @@ input[type="range"] {
   align-items: center;
 }
 
-.logo-upload-status {
-  font-size: 0.72rem;
-  color: var(--text-muted);
-  line-height: 1.5;
-}
-
-.logo-box-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-top: 10px;
-  padding-top: 10px;
-  border-top: 1px dashed var(--border);
-}
-
-.logo-box-foot-hint {
-  font-size: 0.68rem;
-  color: var(--text-muted);
-}
-
 /* 메인 '2. 기본 정보' 카드에 놓인 로고 설정 */
 .logo-box-main {
   margin-top: 0;
   margin-bottom: 14px;
   background: #FBFDFF;
-}
-
-/* 견적서 상단 헤더(#14532D)와 똑같은 색으로 보여 주는 WYSIWYG 미리보기 */
-.logo-sample-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 7px 10px;
-  border: 1px solid #0F3F23;
-  border-radius: 8px;
-  background: var(--sheet-header-bg);
-  min-height: 40px;
-  margin-bottom: 10px;
-}
-
-.logo-sample-label {
-  flex: 0 0 auto;
-  font-size: 0.66rem;
-  font-weight: 800;
-  color: rgba(255, 255, 255, 0.72);
-  letter-spacing: 0.02em;
-}
-
-.logo-sample {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  min-width: 0;
-  flex: 1 1 auto;
-  color: #fff;
-}
-
-.logo-sample strong {
-  min-width: 0;
-  font-size: 0.92rem;
-  font-weight: 800;
-  color: #fff;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.logo-sample strong.logo-sample-placeholder {
-  color: rgba(255, 255, 255, 0.64);
-  font-weight: 600;
-}
-
-.logo-sample-icon {
-  display: inline-flex;
-  flex: 0 0 auto;
-}
-
-.logo-sample-icon svg {
-  width: 22px;
-  height: 22px;
-}
-
-.logo-sample-img {
-  flex: 0 0 auto;
-  display: block;
-  max-height: 26px;
-  max-width: 96px;
-  object-fit: contain;
-  background: #fff;
-  border-radius: 4px;
-  padding: 2px 4px;
 }
 
 /* 내 정보 모달: 로고는 메인 카드에서 바꾸므로 현재 상태만 요약 */
@@ -1066,13 +967,9 @@ input[type="range"] {
   height: 36px;
   padding: 0 6px;
   border-radius: 7px;
-  background: var(--sheet-header-bg);
-  color: #fff;
-}
-
-.logo-summary-preview svg {
-  width: 20px;
-  height: 20px;
+  border: 1px solid var(--brand-line);
+  background: #fff;
+  color: var(--brand-dark);
 }
 
 .logo-summary-preview img {
@@ -1104,28 +1001,17 @@ input[type="range"] {
   color: var(--brand-dark);
 }
 
-/* 업로드 후 버튼 역할 안내 + PRO 로고 제한 사전 표기 */
-.logo-action-note {
-  font-size: 0.71rem;
-  color: var(--text-muted);
-  line-height: 1.5;
-  word-break: keep-all;
-}
-
-.logo-action-note strong {
-  color: var(--text-strong);
-}
-
+/* PRO 로고 업로드 규격 한 줄 */
 .logo-limit-note {
-  font-size: 0.7rem;
+  font-size: 0.71rem;
   color: var(--text-muted);
   line-height: 1.5;
   margin-top: 10px;
   word-break: keep-all;
-}
-
-.logo-limit-note strong {
-  color: var(--brand-dark);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
 }
 
 .pro-limits {
@@ -1469,6 +1355,142 @@ input[type="range"] {
   margin-top: -2px;
 }
 
+/* ---------------- 발신자 서명 ---------------- */
+.sign-open-row {
+  margin-top: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.btn.sign-open-btn.is-applied {
+  border-color: var(--brand);
+  color: var(--brand-dark);
+  background: var(--brand-light);
+}
+
+.sign-status {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  text-align: center;
+  line-height: 1.5;
+  word-break: keep-all;
+}
+
+.sign-pad-wrap {
+  position: relative;
+  margin: 14px 0 10px;
+  border: 1.5px dashed var(--border-strong);
+  border-radius: 10px;
+  background: #fff;
+  overflow: hidden;
+}
+
+/* 모바일에서 그릴 때 배경 페이지가 같이 스크롤되지 않게 한다 */
+.sign-pad {
+  display: block;
+  width: 100%;
+  height: 168px;
+  touch-action: none;
+  -ms-touch-action: none;
+  cursor: crosshair;
+  background: transparent;
+}
+
+.sign-pad:focus {
+  outline: 2px solid var(--brand-line);
+  outline-offset: -2px;
+}
+
+.sign-pad-hint {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.9rem;
+  color: #B8C4D2;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+}
+
+.sign-pad-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.sign-pad-actions .btn {
+  flex: 1 1 0;
+}
+
+.sign-saved {
+  border: 1px solid var(--brand-line);
+  background: #F6FBF9;
+  border-radius: 10px;
+  padding: 11px 12px;
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sign-saved-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  color: var(--text-strong);
+}
+
+.sign-saved-img {
+  height: 46px;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+  align-self: flex-start;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 3px 6px;
+}
+
+.sign-saved-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+#signSaveBtn {
+  margin-top: 14px;
+  font-size: 0.82rem;
+}
+
+.sign-pro-hint {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+  margin-top: 8px;
+  word-break: keep-all;
+}
+
+#signRemoveBtn {
+  margin-top: 10px;
+  font-size: 0.78rem;
+}
+
+.sign-legal-note {
+  font-size: 0.7rem;
+  color: #8A99AB;
+  line-height: 1.5;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border);
+  word-break: keep-all;
+}
+
 /* ---------------- A4 견적서 종이 시트 ---------------- */
 .quote-paper-container {
   display: flex;
@@ -1488,19 +1510,19 @@ input[type="range"] {
   overflow: hidden;
 }
 
+/* 견적서 상단: 흰 바탕 + 최상단 얇은 초록 포인트 라인 (인쇄 잉크 절약) */
 .sheet-header {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
   gap: 16px;
-  background: var(--sheet-header-bg);
-  border-bottom: none;
-  border-radius: 8px;
-  padding: 22px 22px 20px;
-  margin-bottom: 22px;
-  color: #fff;
-  -webkit-print-color-adjust: exact;
-  print-color-adjust: exact;
+  background: #fff;
+  border-top: 3px solid var(--brand);
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  padding: 16px 0 15px;
+  margin-bottom: 20px;
+  color: var(--text-main);
 }
 
 .sheet-biz {
@@ -1515,23 +1537,6 @@ input[type="range"] {
   display: flex;
   align-items: center;
   justify-content: center;
-}
-
-.sheet-logo-icon {
-  width: 46px;
-  height: 46px;
-  background: rgba(255, 255, 255, 0.14);
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  border-radius: 10px;
-  color: #fff;
-  -webkit-print-color-adjust: exact;
-  print-color-adjust: exact;
-}
-
-.sheet-logo-icon svg {
-  width: 27px;
-  height: 27px;
-  display: block;
 }
 
 .sheet-logo-img {
@@ -1555,12 +1560,12 @@ input[type="range"] {
   font-weight: 800;
   letter-spacing: -0.01em;
   word-break: keep-all;
-  color: #fff;
+  color: var(--text-strong);
 }
 
 .sheet-biz-contact {
   font-size: 0.8rem;
-  color: rgba(255, 255, 255, 0.82);
+  color: var(--text-muted);
   line-height: 1.5;
   word-break: break-all;
 }
@@ -1568,14 +1573,14 @@ input[type="range"] {
 .sheet-contact-label {
   display: inline-block;
   min-width: 42px;
-  color: rgba(255, 255, 255, 0.58);
+  color: #94A3B8;
   font-weight: 600;
 }
 
 .sheet-meta {
   text-align: right;
   font-size: 0.8rem;
-  color: rgba(255, 255, 255, 0.82);
+  color: var(--text-muted);
   flex: 0 0 auto;
   line-height: 1.65;
 }
@@ -1584,7 +1589,7 @@ input[type="range"] {
   font-size: 1.7rem;
   font-weight: 900;
   letter-spacing: 5px;
-  color: #fff;
+  color: var(--brand);
   margin-bottom: 6px;
   white-space: nowrap;
 }
@@ -1786,8 +1791,23 @@ input[type="range"] {
   margin: 0;
 }
 
+.sheet-footer-sign {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .sheet-footer-sign strong {
   color: var(--text-strong);
+}
+
+/* 발신자 서명 (투명 PNG를 상호명 옆에 인쇄) */
+.sheet-sign-img {
+  display: block;
+  height: 34px;
+  width: auto;
+  max-width: 170px;
+  object-fit: contain;
 }
 
 .sheet-watermark {
@@ -2554,10 +2574,10 @@ input[type="range"] {
 
   .sheet-header {
     flex-direction: column;
-    gap: 14px;
-    padding: 16px 16px 15px;
+    gap: 12px;
+    padding: 14px 0 14px;
     margin-bottom: 18px;
-    border-radius: 7px;
+    border-radius: 0;
   }
 
   .sheet-meta {
@@ -2760,8 +2780,8 @@ input[type="range"] {
     font-size: 0.74rem;
   }
 
-  .tool-status {
-    font-size: 0.65rem;
+  .tool-chip {
+    font-size: 0.64rem;
     padding: 2px 7px;
   }
 
@@ -2791,10 +2811,6 @@ input[type="range"] {
     padding: 9px 11px;
   }
 
-  .logo-icon-picker {
-    gap: 4px;
-  }
-
   .preset-grid {
     gap: 8px;
   }
@@ -2807,14 +2823,12 @@ input[type="range"] {
     font-size: 0.78rem;
   }
 
-  .logo-icon-btn {
-    font-size: 0.6rem;
-    padding: 7px 1px 5px;
+  .logo-limit-note {
+    font-size: 0.68rem;
   }
 
-  .logo-icon-btn svg {
-    width: 20px;
-    height: 20px;
+  .sign-pad {
+    height: 148px;
   }
 }
 
@@ -2853,7 +2867,7 @@ input[type="range"] {
 
   .sheet-header {
     border-radius: 0;
-    padding: 16px 18px 15px;
+    padding: 14px 0 13px;
   }
 
   .sheet-table .col-price,
