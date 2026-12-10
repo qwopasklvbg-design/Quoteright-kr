@@ -2045,8 +2045,8 @@ input[type="range"] {
 
 .pay-guide strong {
   color: var(--brand-dark);
-  overflow-wrap: anywhere;
-  word-break: break-all;
+  /* 이메일 주소가 'gmail.co / m'처럼 단어 중간에서 끊기지 않게 통째로 둔다 */
+  white-space: nowrap;
 }
 
 .btn-mail {
