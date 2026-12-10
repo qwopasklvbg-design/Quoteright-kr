@@ -163,6 +163,10 @@ a {
   color: var(--danger);
 }
 
+.text-nowrap {
+  white-space: nowrap;
+}
+
 .hero-desc {
   font-size: 1rem;
   text-wrap: balance;
@@ -1369,6 +1373,15 @@ input[type="range"] {
   line-height: 1.45;
 }
 
+.price-note-a,
+.price-note-b {
+  display: block;
+}
+
+.pricing-table td.col-pro .price-note {
+  display: block;
+}
+
 .pricing-cta {
   display: flex;
   margin: 26px auto 0;
@@ -1742,7 +1755,28 @@ input[type="range"] {
   }
 
   .pricing-table thead th:first-child {
-    width: 32%;
+    width: 28%;
+  }
+
+  .pricing-table thead th.col-free {
+    width: 21%;
+  }
+
+  .pricing-table thead th.col-pro {
+    width: 51%;
+  }
+
+  /* PRO 가격 셀: 가격과 얼리버드 문구를 한 줄에 붙여 2줄로 단정하게 */
+  .pricing-table td.col-pro {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: baseline;
+    column-gap: 4px;
+  }
+
+  .pricing-table td.col-pro .price-note {
+    display: contents;
   }
 
   .pricing-table td strong {
@@ -1788,6 +1822,7 @@ input[type="range"] {
   .mode-tab {
     font-size: 0.78rem;
     padding: 9px 4px;
+    white-space: nowrap;
   }
 
   .logo {
