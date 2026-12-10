@@ -823,7 +823,9 @@ input[type="range"] {
   color: var(--text-muted);
   display: inline-flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 3px;
+  line-height: 1.35;
 }
 
 .logo-icon-picker {

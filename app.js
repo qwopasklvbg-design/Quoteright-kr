@@ -1332,7 +1332,7 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
       const box = $('logoBox');
       if (!box) return;
       box.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      const first = box.querySelector('.logo-option');
+      const first = box.querySelector('.logo-option.is-active') || box.querySelector('.logo-option');
       if (first) setTimeout(() => { try { first.focus({ preventScroll: true }); } catch (_) { first.focus(); } }, 300);
     });
     on('modalSaveBtn', 'click', () => { saveQuoteToHistory(); renderQuoteLists(); });
