@@ -6,10 +6,20 @@
   'use strict';
 
   /* ------------------------- 상수 ------------------------- */
-  const STORE_KEY = 'quoteright_kr.v1';
+  const STORE_KEY = 'quoteright_kr.v1';        // 현재 작성 중인 견적(일감) 상태
+  const PROFILE_KEY = 'quoteright_kr.profile.v1'; // 내 고정 정보
+  const LAST_KEY = 'quoteright_kr.last.v1';      // [새 견적] 직전 자동 보관 1건
+  const HISTORY_KEY = 'quoteright_kr.history.v1'; // 저장한 견적 목록
+  const PRESETS_KEY = 'quoteright_kr.presets.v1'; // 맞춤 단가 프리셋
   const LICENSE_KEY = 'quoteright_kr.license';
   const QUOTENO_KEY = 'quoteright_kr.quoteno';
   const MIN_WAGE_2026 = 10030; // 2026년 최저시급 (원)
+
+  // 무료/PRO 보관 한도
+  const FREE_HISTORY_LIMIT = 1;
+  const PRO_HISTORY_LIMIT = 50;
+  const FREE_PRESET_LIMIT = 1;
+  const PRO_PRESET_LIMIT = 20;
 
   // 발급된 PRO 라이선스 키(QRKR-XXXX-XXXX) 20개의 SHA-256 해시.
   // 원본 키는 공개 저장소에 두지 않고 발급자만 따로 보관한다.
@@ -39,12 +49,26 @@
   const VALID_DAYS_OPTIONS = [7, 14, 30];
 
   const FIELDS = [
-    'bizName', 'bizPhone', 'bizEmail', 'bizBank', 'clientName', 'jobTitle',
+    'bizName', 'bizPhone', 'bizEmail', 'bizBank', 'clientName', 'clientContact', 'jobTitle',
     'quoteNoInput', 'validDays',
     'hours', 'hourlyRate', 'revisions', 'revHours', 'directCost',
     'targetNet', 'targetHours',
     'taxType', 'platformFee', 'platformLeadCost', 'plannedBudget', 'scopeNotes'
   ];
+
+  // 내 고정 정보로 분리 저장하는 항목 (재방문·[새 견적]에서도 유지)
+  const PROFILE_FIELDS = ['bizName', 'bizPhone', 'bizEmail', 'bizBank', 'taxType', 'platformFee', 'platformLeadCost', 'hourlyRate', 'scopeNotes'];
+  // 견적을 불러올 때도 현재 내 정보로 유지할 신원 항목
+  const IDENTITY_FIELDS = ['bizName', 'bizPhone', 'bizEmail', 'bizBank'];
+  // 일감·고객 정보 = [새 견적]에서 비우는 항목
+  const JOB_FIELDS = ['clientName', 'clientContact', 'jobTitle', 'hours', 'revisions', 'revHours', 'directCost', 'targetNet', 'targetHours', 'plannedBudget'];
+  const JOB_RESET = {
+    clientName: '', clientContact: '', jobTitle: '',
+    hours: '', revisions: '', revHours: '', directCost: '',
+    targetNet: '', targetHours: '', plannedBudget: ''
+  };
+  // 맞춤 단가 프리셋에 담는 항목
+  const PRESET_FIELDS = ['hourlyRate', 'taxType', 'platformFee', 'platformLeadCost', 'revisions', 'revHours', 'scopeNotes'];
 
   const DEFAULTS = {
     bizName: '',
@@ -52,6 +76,7 @@
     bizEmail: '',
     bizBank: '',
     clientName: '',
+    clientContact: '',
     jobTitle: '브랜드 UI/UX 디자인 & 상세페이지',
     quoteNoInput: '',
     validDays: '14',
@@ -162,16 +187,55 @@
   let isPro = false;
   let currentMode = 'rate';
   let toastTimer = null;
+  let profile = {};      // 내 고정 정보
+  let lastQuote = null;  // [새 견적] 직전에 자동 보관한 최근 1건
+  let history = [];      // 저장한 견적 (무료 1 / PRO 50)
+  let presets = [];      // 맞춤 단가 프리셋 (무료 1 / PRO 20)
 
-  function makeQuoteNumber() {
+  function loadJson(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (!raw) return fallback;
+      const v = JSON.parse(raw);
+      return v === null || v === undefined ? fallback : v;
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  function saveJson(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch (_) { }
+  }
+
+  function pick(source, keys) {
+    const out = {};
+    keys.forEach((k) => { if (source && source[k] !== undefined) out[k] = source[k]; });
+    return out;
+  }
+
+  function ymd(d) {
+    return `${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}`;
+  }
+
+  function todayStamp() {
     const now = new Date();
-    const key = `${now.getFullYear()}${pad2(now.getMonth() + 1)}${pad2(now.getDate())}`;
-    let saved = null;
-    try { saved = JSON.parse(localStorage.getItem(QUOTENO_KEY) || 'null'); } catch (_) { }
-    if (saved && saved.dayKey === key && /^QR-\d{8}-\d{2}$/.test(String(saved.no || ''))) return saved.no;
-    const seq = String(Math.floor(Math.random() * 90) + 10);
-    const no = `QR-${key}-${seq}`;
-    try { localStorage.setItem(QUOTENO_KEY, JSON.stringify({ dayKey: key, no })) } catch (_) { }
+    return `${now.getFullYear()}년 ${now.getMonth() + 1}월 ${now.getDate()}일`;
+  }
+
+  function uid() {
+    return `q${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+  }
+
+  // 오늘 날짜 기준 문서번호 QR-YYYYMMDD-XX. forceNew면 같은 날 다음 번호로 채번한다.
+  function makeQuoteNumber(forceNew) {
+    const now = new Date();
+    const key = ymd(now);
+    const saved = loadJson(QUOTENO_KEY, null);
+    if (!forceNew && saved && saved.dayKey === key && /^QR-\d{8}-\d{2}$/.test(String(saved.no || ''))) return saved.no;
+    const prevSeq = (saved && saved.dayKey === key) ? (Number(saved.seq) || 0) : 0;
+    const seq = Math.min(prevSeq + 1, 99);
+    const no = `QR-${key}-${String(seq).padStart(2, '0')}`;
+    saveJson(QUOTENO_KEY, { dayKey: key, no, seq });
     return no;
   }
 
@@ -402,6 +466,7 @@
     const phone = (s.bizPhone || '').trim();
     const email = (s.bizEmail || '').trim();
     const client = (s.clientName || '').trim() || '클라이언트 / 고객사명';
+    const clientContact = (s.clientContact || '').trim();
     const title = (s.jobTitle || '').trim() || '프로젝트 작업명';
     const docNo = (s.quoteNoInput || '').trim() || 'QR-00000000-00';
     const days = validDaysOf(s);
@@ -485,6 +550,10 @@
           </tr>`);
     }
 
+    if (!lines.length) {
+      lines.push('<tr><td colspan="4" class="cell-center sheet-empty">금액과 일정을 입력하면 이곳에 항목별 내역이 자동으로 표시됩니다.</td></tr>');
+    }
+
     sheet.innerHTML = `
       <div class="sheet-header">
         <div class="sheet-biz">
@@ -506,6 +575,7 @@
       <div class="sheet-recipient">
         <div class="sheet-label">수신 (귀하)</div>
         <div class="sheet-client-name">${esc(client)} 님</div>
+        ${clientContact ? `<div class="sheet-client-contact">담당: ${esc(clientContact)}</div>` : ''}
         <div class="sheet-project-title"><strong>프로젝트:</strong> ${esc(title)}</div>
         <div class="sheet-tax-badge">${esc(taxBadge)}</div>
       </div>
@@ -677,13 +747,16 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
       btn.textContent = '⚡ PRO 활성화됨';
       btn.classList.add('is-pro');
     }
+    refreshToolUi();
+    renderQuoteLists();
+    renderPresetList();
   }
 
   /* ------------------------- 초기화 및 이벤트 ------------------------- */
   function init() {
     const now = new Date();
-    quoteStamp = `${now.getFullYear()}년 ${now.getMonth() + 1}월 ${now.getDate()}일`;
-    dayKey = `${now.getFullYear()}${pad2(now.getMonth() + 1)}${pad2(now.getDate())}`;
+    quoteStamp = todayStamp();
+    dayKey = ymd(now);
 
     // 로컬 스토리지 라이선스 확인 (해시 검증은 비동기라 확인되는 대로 다시 렌더링)
     let savedLicense = null;
@@ -702,9 +775,25 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
     }
 
     // 기본값 로드
-    let saved = {};
-    try { saved = JSON.parse(localStorage.getItem(STORE_KEY) || '{}') } catch (_) { }
-    const state = Object.assign({}, DEFAULTS, saved);
+    const saved = loadJson(STORE_KEY, {});
+    const state = Object.assign({}, DEFAULTS, saved || {});
+
+    // 내 고정 정보: 저장된 프로필이 없으면 기존 일감 상태에서 이관(마이그레이션)
+    const storedProfile = loadJson(PROFILE_KEY, null);
+    profile = Object.assign({}, pick(DEFAULTS, PROFILE_FIELDS), storedProfile || pick(saved, PROFILE_FIELDS));
+    PROFILE_FIELDS.forEach((k) => {
+      if (profile[k] !== undefined && profile[k] !== null) state[k] = profile[k];
+    });
+
+    // 최근 견적·저장한 견적·맞춤 프리셋
+    lastQuote = loadJson(LAST_KEY, null);
+    if (!lastQuote || typeof lastQuote !== 'object' || !lastQuote.state) lastQuote = null;
+    history = loadJson(HISTORY_KEY, []);
+    if (!Array.isArray(history)) history = [];
+    history = history.filter((h) => h && h.state && h.id).slice(0, PRO_HISTORY_LIMIT);
+    presets = loadJson(PRESETS_KEY, []);
+    if (!Array.isArray(presets)) presets = [];
+    presets = presets.filter((p) => p && p.values && p.id).slice(0, PRO_PRESET_LIMIT);
 
     FIELDS.forEach((k) => {
       const el = $(k);
@@ -898,13 +987,472 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
       });
     }
 
+    /* --- 내 견적 도구: 새 견적 / 저장 / 불러오기 / 프리셋 / 백업 --- */
+    const on = (id, ev, fn) => { const el = $(id); if (el) el.addEventListener(ev, fn); };
+
+    on('newQuoteBtn', 'click', startNewQuote);
+    on('saveQuoteBtn', 'click', saveQuoteToHistory);
+    on('savedQuotesBtn', 'click', openQuotesModal);
+    on('presetsBtn', 'click', openPresetModal);
+    on('myInfoBtn', 'click', openInfoModal);
+    on('modalSaveBtn', 'click', () => { saveQuoteToHistory(); renderQuoteLists(); });
+
+    // PRO 안내 모달 → 라이선스 안내 모달
+    on('quotesProBtn', 'click', () => { hideModal('quotesModal'); openProGate('history'); });
+    on('presetProBtn', 'click', () => { hideModal('presetModal'); openProGate('preset'); });
+    on('proGateCta', 'click', () => { hideModal('proGateModal'); if (modal) { setLicenseMsg(null); modal.style.display = 'flex'; } });
+
+    document.querySelectorAll('[data-close-modal]').forEach((btn) => {
+      btn.addEventListener('click', () => hideModal(btn.getAttribute('data-close-modal')));
+    });
+    ['quotesModal', 'presetModal', 'infoModal', 'proGateModal'].forEach((id) => {
+      const m = $(id);
+      if (m) m.addEventListener('click', (e) => { if (e.target === m) hideModal(id); });
+    });
+
+    // 목록에서 불러오기 / 삭제 (이벤트 위임)
+    document.addEventListener('click', (e) => {
+      const t = e.target;
+      if (!t || !t.closest) return;
+      const loadBtn = t.closest('[data-load-quote]');
+      if (loadBtn) {
+        const id = loadBtn.getAttribute('data-load-quote');
+        const item = id === 'last' ? lastQuote : history.find((h) => h.id === id);
+        loadQuote(item);
+        return;
+      }
+      const delBtn = t.closest('[data-del-quote]');
+      if (delBtn) { deleteHistory(delBtn.getAttribute('data-del-quote')); return; }
+      const applyBtn = t.closest('[data-apply-preset]');
+      if (applyBtn) { applyPreset(applyBtn.getAttribute('data-apply-preset')); return; }
+      const delPresetBtn = t.closest('[data-del-preset]');
+      if (delPresetBtn) { deletePreset(delPresetBtn.getAttribute('data-del-preset')); return; }
+    });
+
+    // 맞춤 단가 프리셋 저장
+    on('presetSaveBtn', 'click', () => {
+      const input = $('presetNameInput');
+      if (savePreset(input ? input.value : '') && input) input.value = '';
+    });
+    on('presetNameInput', 'keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); const b = $('presetSaveBtn'); if (b) b.click(); }
+    });
+
+    // JSON 백업 / 불러오기
+    on('exportBtn', 'click', exportBackup);
+    on('importFile', 'change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (file) importBackup(file);
+      e.target.value = '';
+    });
+
+    renderQuoteLists();
+    renderPresetList();
+
     render(readForm());
   }
 
   function saveState() {
-    try {
-      localStorage.setItem(STORE_KEY, JSON.stringify(readForm()));
-    } catch (_) { }
+    const s = readForm();
+    saveJson(STORE_KEY, s);
+    // 내 고정 정보는 일감 상태와 분리해 따로 보관한다.
+    profile = pick(s, PROFILE_FIELDS);
+    saveJson(PROFILE_KEY, profile);
+  }
+
+  /* ------------------------- 내 고정 정보 / 견적 보관 ------------------------- */
+  function applyProfileToForm() {
+    PROFILE_FIELDS.forEach((k) => {
+      const el = $(k);
+      if (!el) return;
+      el.value = (profile[k] !== undefined && profile[k] !== null) ? profile[k] : DEFAULTS[k];
+    });
+  }
+
+  function quoteHasContent(s) {
+    if (!s) return false;
+    if ((s.clientName || '').trim() || (s.clientContact || '').trim() || (s.jobTitle || '').trim()) return true;
+    return num(s.hours) > 0 || num(s.targetNet) > 0 || num(s.directCost) > 0 || num(s.plannedBudget) > 0 || num(s.revisions) > 0;
+  }
+
+  function fmtWhen(ts) {
+    const t = Number(ts);
+    if (!t || !Number.isFinite(t)) return '';
+    const d = new Date(t);
+    const now = new Date();
+    const sameDay = d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
+    const time = `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+    return sameDay ? `오늘 ${time}` : `${d.getMonth() + 1}월 ${d.getDate()}일 ${time}`;
+  }
+
+  function taxLabel(t) {
+    if (t === 'vat_taxable') return '일반과세자 (VAT 10%)';
+    if (t === 'vat_exempt') return '면세·간이과세';
+    return '비사업자 3.3%';
+  }
+
+  function showModal(id) {
+    const m = $(id);
+    if (m) m.style.display = 'flex';
+  }
+
+  function hideModal(id) {
+    const m = $(id);
+    if (m) m.style.display = 'none';
+  }
+
+  function openProGate(kind) {
+    const titles = { history: '견적 저장 · 히스토리', preset: '맞춤 단가 프리셋', backup: 'JSON 백업 / 불러오기' };
+    const descs = {
+      history: `무료 버전은 최근 견적 1건까지 저장됩니다. PRO는 견적을 최대 ${PRO_HISTORY_LIMIT}건까지 보관하고, 목록에서 한 번에 불러와 복제하거나 개별 삭제할 수 있습니다.`,
+      preset: `무료 버전은 맞춤 프리셋 1개까지 저장됩니다. PRO는 여러 개(최대 ${PRO_PRESET_LIMIT}개)를 저장해 두고 이름만 보고 원클릭으로 적용할 수 있습니다.`,
+      backup: '내 정보·맞춤 프리셋·견적 히스토리를 JSON 파일 하나로 내려받고, 다른 기기나 브라우저에서 그대로 복원하는 기능은 PRO에 포함됩니다.'
+    };
+    const t = $('proGateTitle');
+    if (t) t.textContent = `⚡ ${titles[kind] || 'PRO 전용 기능'}`;
+    const d = $('proGateDesc');
+    if (d) d.textContent = descs[kind] || '이 기능은 PRO 라이선스에 포함됩니다.';
+    showModal('proGateModal');
+  }
+
+  function refreshToolUi() {
+    const hLimit = isPro ? PRO_HISTORY_LIMIT : FREE_HISTORY_LIMIT;
+    const available = history.length + (lastQuote ? 1 : 0);
+    const cnt = $('savedQuotesCount');
+    if (cnt) { cnt.textContent = String(available); cnt.hidden = available === 0; }
+    const pc = $('presetCount');
+    if (pc) { pc.textContent = String(presets.length); pc.hidden = presets.length === 0; }
+    const st = $('toolStatus');
+    if (st) {
+      st.textContent = isPro
+        ? `PRO · 히스토리 ${history.length}/${PRO_HISTORY_LIMIT}`
+        : `무료 · 저장 ${history.length}/${hLimit} · 프리셋 ${presets.length}/${FREE_PRESET_LIMIT}`;
+    }
+    document.querySelectorAll('.pro-chip').forEach((el) => { el.style.display = isPro ? 'none' : ''; });
+  }
+
+  function quoteRowHtml(item, opts) {
+    opts = opts || {};
+    const s = item.state || {};
+    const client = (s.clientName || '').trim() || '고객사 미입력';
+    const title = (s.jobTitle || '').trim() || '프로젝트명 미입력';
+    const total = Number.isFinite(item.total) ? item.total : compute(s).clientQuote;
+    const docNo = (s.quoteNoInput || '').trim();
+    return `<div class="quote-row">
+      <div class="quote-row-main">
+        <div class="quote-row-client">${esc(client)}</div>
+        <div class="quote-row-title">${esc(title)}</div>
+        <div class="quote-row-meta"><strong>${won(total)}</strong><span>${esc(fmtWhen(item.savedAt))}</span>${docNo ? `<span>${esc(docNo)}</span>` : ''}</div>
+      </div>
+      <div class="quote-row-actions">
+        <button type="button" class="btn btn-primary" data-load-quote="${esc(item.id)}">불러오기</button>
+        ${opts.deletable ? `<button type="button" class="btn btn-ghost" data-del-quote="${esc(item.id)}">삭제</button>` : ''}
+      </div>
+    </div>`;
+  }
+
+  function renderQuoteLists() {
+    const lastEl = $('lastQuoteList');
+    if (lastEl) {
+      lastEl.innerHTML = lastQuote
+        ? quoteRowHtml(lastQuote, { deletable: false })
+        : '<p class="empty-note">아직 보관된 견적이 없습니다. [새 견적]을 누르면 그 전에 작성하던 견적이 여기에 자동 보관됩니다.</p>';
+    }
+
+    const histEl = $('historyList');
+    const hLimit = isPro ? PRO_HISTORY_LIMIT : FREE_HISTORY_LIMIT;
+    if (histEl) {
+      histEl.innerHTML = history.length
+        ? history.map((h) => quoteRowHtml(h, { deletable: true })).join('')
+        : '<p class="empty-note">저장한 견적이 없습니다. 아래 <strong>지금 작성 중인 견적 저장</strong>을 누르면 여기에 보관됩니다.</p>';
+    }
+    const hc = $('historyCount');
+    if (hc) hc.textContent = `${history.length} / ${hLimit}`;
+    const hn = $('historyNote');
+    if (hn) {
+      hn.textContent = isPro
+        ? `PRO: 최대 ${PRO_HISTORY_LIMIT}건까지 저장되며, 목록에서 불러와 복제하거나 개별 삭제할 수 있습니다.`
+        : `무료는 저장 1건까지 보관됩니다. PRO는 최대 ${PRO_HISTORY_LIMIT}건까지 저장하고 개별 삭제할 수 있습니다.`;
+    }
+    const qp = $('quotesProBtn');
+    if (qp) qp.style.display = isPro ? 'none' : '';
+    refreshToolUi();
+  }
+
+  function renderPresetList() {
+    const el = $('presetList');
+    const limit = isPro ? PRO_PRESET_LIMIT : FREE_PRESET_LIMIT;
+    if (el) {
+      el.innerHTML = presets.length
+        ? presets.map((p) => `<div class="quote-row">
+            <div class="quote-row-main">
+              <div class="quote-row-client">${esc(p.name)}</div>
+              <div class="quote-row-title">시급 ${won(num(p.values.hourlyRate))} · ${esc(taxLabel(p.values.taxType))} · 수수료 ${num(p.values.platformFee)}% · 수정 ${num(p.values.revisions)}회</div>
+            </div>
+            <div class="quote-row-actions">
+              <button type="button" class="btn btn-primary" data-apply-preset="${esc(p.id)}">적용</button>
+              <button type="button" class="btn btn-ghost" data-del-preset="${esc(p.id)}">삭제</button>
+            </div>
+          </div>`).join('')
+        : '<p class="empty-note">저장된 프리셋이 없습니다. 지금 설정한 시급·세무·수수료·수정 횟수·특약 문구를 이름을 붙여 저장해 보세요.</p>';
+    }
+    const pc = $('presetListCount');
+    if (pc) pc.textContent = `${presets.length} / ${limit}`;
+    const pp = $('presetProBtn');
+    if (pp) pp.style.display = isPro ? 'none' : '';
+    refreshToolUi();
+  }
+
+  function renderInfoSummary() {
+    const el = $('infoSummary');
+    if (!el) return;
+    const notes = String(profile.scopeNotes || '');
+    const rows = [
+      ['상호 / 성명', profile.bizName || '미입력'],
+      ['연락처', profile.bizPhone || '미입력'],
+      ['이메일', profile.bizEmail || '미입력'],
+      ['입금 계좌', profile.bizBank || '미입력'],
+      ['세무 유형', taxLabel(profile.taxType)],
+      ['기본 시급', num(profile.hourlyRate) > 0 ? won(profile.hourlyRate) : '미입력'],
+      ['플랫폼 수수료', `${num(profile.platformFee)}%${num(profile.platformLeadCost) > 0 ? ` + ${won(profile.platformLeadCost)}` : ''}`],
+      ['기본 특약', notes ? `${notes.slice(0, 40)}${notes.length > 40 ? '…' : ''}` : '미입력']
+    ];
+    el.innerHTML = rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
+  }
+
+  function openQuotesModal() { renderQuoteLists(); showModal('quotesModal'); }
+  function openPresetModal() {
+    renderPresetList();
+    const m = $('presetMsg');
+    if (m) { m.style.display = 'none'; m.textContent = ''; m.className = 'license-msg'; }
+    showModal('presetModal');
+  }
+  function openInfoModal() {
+    renderInfoSummary();
+    const m = $('infoMsg');
+    if (m) { m.style.display = 'none'; m.textContent = ''; m.className = 'license-msg'; }
+    showModal('infoModal');
+  }
+
+  function startNewQuote() {
+    const s = readForm();
+    // 누르기 전 작성 중이던 견적은 최근 1건으로 자동 보관 (무료 포함)
+    if (quoteHasContent(s)) {
+      lastQuote = { id: 'last', savedAt: Date.now(), total: compute(s).clientQuote, state: s };
+      saveJson(LAST_KEY, lastQuote);
+    }
+    JOB_FIELDS.forEach((k) => { const el = $(k); if (el) el.value = JOB_RESET[k]; });
+    document.querySelectorAll('.preset-btn').forEach((b) => b.classList.remove('is-active'));
+    applyProfileToForm();
+    quoteStamp = todayStamp();
+    if ($('quoteNoInput')) $('quoteNoInput').value = makeQuoteNumber(true);
+    saveState();
+    render(readForm());
+    renderQuoteLists();
+    showToast('새 견적을 시작했습니다. 내 정보는 그대로 유지됩니다.');
+  }
+
+  function loadQuote(item) {
+    if (!item || !item.state) return;
+    const snapshot = item.state;
+    FIELDS.forEach((k) => {
+      const el = $(k);
+      if (!el) return;
+      if (snapshot[k] !== undefined && snapshot[k] !== null) el.value = snapshot[k];
+    });
+    // 상호·연락처 등 신원 정보는 현재 내 고정 정보를 유지한다
+    IDENTITY_FIELDS.forEach((k) => {
+      const el = $(k);
+      if (el && profile[k]) el.value = profile[k];
+    });
+    // 문서번호·발행일·유효기간은 오늘 기준으로 새로 채번
+    quoteStamp = todayStamp();
+    if ($('quoteNoInput')) $('quoteNoInput').value = makeQuoteNumber(true);
+    currentMode = snapshot.mode === 'target' ? 'target' : 'rate';
+    applyMode(currentMode);
+    hideModal('quotesModal');
+    renderQuoteLists();
+    showToast('견적을 복제했습니다. 문서번호·발행일·유효기간이 오늘 기준으로 새로 채번됐습니다.');
+  }
+
+  function saveQuoteToHistory() {
+    const s = readForm();
+    if (!quoteHasContent(s)) {
+      showToast('저장할 견적 내용을 먼저 입력해 주세요.');
+      return;
+    }
+    const limit = isPro ? PRO_HISTORY_LIMIT : FREE_HISTORY_LIMIT;
+    if (history.length >= limit) {
+      if (!isPro) openProGate('history');
+      else showToast(`저장은 최대 ${PRO_HISTORY_LIMIT}건입니다. 목록에서 오래된 견적을 삭제해 주세요.`);
+      return;
+    }
+    const c = compute(s);
+    history.unshift({
+      id: uid(),
+      savedAt: Date.now(),
+      clientName: (s.clientName || '').trim(),
+      jobTitle: (s.jobTitle || '').trim(),
+      total: c.clientQuote,
+      state: s
+    });
+    saveJson(HISTORY_KEY, history);
+    renderQuoteLists();
+    showToast(`견적을 저장했습니다. (${history.length}/${limit})`);
+  }
+
+  function deleteHistory(id) {
+    const before = history.length;
+    history = history.filter((h) => h.id !== id);
+    if (history.length === before) return;
+    saveJson(HISTORY_KEY, history);
+    renderQuoteLists();
+    showToast('저장한 견적을 삭제했습니다.');
+  }
+
+  function savePreset(name) {
+    const clean = String(name || '').trim();
+    const m = $('presetMsg');
+    const setMsg = (type, text) => {
+      if (!m) return;
+      if (!text) { m.style.display = 'none'; m.textContent = ''; return; }
+      m.className = `license-msg is-${type}`;
+      m.textContent = text;
+      m.style.display = 'block';
+    };
+    if (!clean) { setMsg('error', '프리셋 이름을 입력해 주세요. 예: 디자인 단가'); return false; }
+    const limit = isPro ? PRO_PRESET_LIMIT : FREE_PRESET_LIMIT;
+    if (presets.length >= limit) {
+      if (!isPro) openProGate('preset');
+      else setMsg('error', `프리셋은 최대 ${PRO_PRESET_LIMIT}개까지 저장됩니다.`);
+      return false;
+    }
+    if (presets.some((p) => p.name === clean)) {
+      setMsg('error', '같은 이름의 프리셋이 이미 있습니다. 다른 이름을 써 주세요.');
+      return false;
+    }
+    presets.push({ id: uid(), name: clean, savedAt: Date.now(), values: pick(readForm(), PRESET_FIELDS) });
+    saveJson(PRESETS_KEY, presets);
+    renderPresetList();
+    setMsg('ok', `‘${clean}’ 프리셋을 저장했습니다. 이제 어느 견적에서나 원클릭으로 적용할 수 있습니다.`);
+    return true;
+  }
+
+  function applyPreset(id) {
+    const p = presets.find((x) => x.id === id);
+    if (!p) return;
+    Object.keys(p.values || {}).forEach((k) => {
+      const el = $(k);
+      if (el) el.value = p.values[k];
+    });
+    saveState();
+    render(readForm());
+    hideModal('presetModal');
+    showToast(`‘${p.name}’ 프리셋을 적용했습니다.`);
+  }
+
+  function deletePreset(id) {
+    const before = presets.length;
+    presets = presets.filter((p) => p.id !== id);
+    if (presets.length === before) return;
+    saveJson(PRESETS_KEY, presets);
+    renderPresetList();
+    showToast('프리셋을 삭제했습니다.');
+  }
+
+  function exportBackup() {
+    if (!isPro) { openProGate('backup'); return; }
+    const data = {
+      app: 'QuoteRight KR',
+      type: 'quoteright-backup',
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      profile: pick(readForm(), PROFILE_FIELDS),
+      presets,
+      history,
+      lastQuote
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `quoteright-backup-${ymd(new Date())}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    showToast('백업 파일을 내려받았습니다.');
+  }
+
+  function importBackup(file) {
+    const m = $('infoMsg');
+    const setMsg = (type, text) => {
+      if (!m) return;
+      m.className = `license-msg is-${type}`;
+      m.textContent = text;
+      m.style.display = 'block';
+    };
+    const reader = new FileReader();
+    reader.onload = () => {
+      let data = null;
+      try { data = JSON.parse(String(reader.result || '')); } catch (_) { }
+      if (!data || data.type !== 'quoteright-backup') {
+        setMsg('error', '견적라이트 백업 파일(JSON)이 아닙니다. 내보내기로 받은 파일을 선택해 주세요.');
+        return;
+      }
+      let addedHistory = 0;
+      let addedPresets = 0;
+      if (data.profile && typeof data.profile === 'object') {
+        profile = Object.assign({}, profile, pick(data.profile, PROFILE_FIELDS));
+        saveJson(PROFILE_KEY, profile);
+        applyProfileToForm();
+      }
+      if (Array.isArray(data.presets)) {
+        const names = new Set(presets.map((p) => p.name));
+        data.presets.forEach((p) => {
+          if (!p || !p.values || !p.name || names.has(p.name) || presets.length >= PRO_PRESET_LIMIT) return;
+          names.add(p.name);
+          presets.push({
+            id: p.id || uid(),
+            name: String(p.name).slice(0, 24),
+            savedAt: Number(p.savedAt) || Date.now(),
+            values: pick(p.values, PRESET_FIELDS)
+          });
+          addedPresets += 1;
+        });
+        saveJson(PRESETS_KEY, presets);
+        renderPresetList();
+      }
+      if (Array.isArray(data.history)) {
+        const ids = new Set(history.map((h) => h.id));
+        data.history.forEach((h) => {
+          if (!h || !h.state || !h.id || ids.has(h.id) || history.length >= PRO_HISTORY_LIMIT) return;
+          ids.add(h.id);
+          history.push({
+            id: h.id,
+            savedAt: Number(h.savedAt) || Date.now(),
+            clientName: h.clientName || '',
+            jobTitle: h.jobTitle || '',
+            total: Number(h.total) || 0,
+            state: h.state
+          });
+          addedHistory += 1;
+        });
+        history.sort((a, b) => b.savedAt - a.savedAt);
+        saveJson(HISTORY_KEY, history);
+        renderQuoteLists();
+      }
+      if (data.lastQuote && data.lastQuote.state) {
+        lastQuote = data.lastQuote;
+        saveJson(LAST_KEY, lastQuote);
+        renderQuoteLists();
+      }
+      saveState();
+      render(readForm());
+      setMsg('ok', `복원 완료 — 내 정보 반영, 히스토리 ${addedHistory}건 · 프리셋 ${addedPresets}개 추가.`);
+    };
+    reader.onerror = () => setMsg('error', '파일을 읽지 못했습니다. 다른 JSON 파일로 다시 시도해 주세요.');
+    reader.readAsText(file);
   }
 
   document.addEventListener('DOMContentLoaded', init);

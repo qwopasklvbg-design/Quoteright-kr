@@ -466,12 +466,357 @@ input[type="range"] {
     position: relative;
     min-width: 0;
   }
+}
 
-  .sticky-summary {
-    position: sticky;
-    top: 78px;
-    z-index: 20;
-  }
+/* ---------------- 내 견적 도구 (상단 툴바) ---------------- */
+.tool-card {
+  padding: 18px 20px;
+  border-color: var(--brand-line);
+  background: linear-gradient(180deg, #F4FBF9 0%, #FFFFFF 62%);
+}
+
+.tool-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.tool-head .panel-title {
+  margin-bottom: 0;
+  font-size: 0.98rem;
+}
+
+.tool-status {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--brand-dark);
+  background: #fff;
+  border: 1px solid var(--brand-line);
+  border-radius: 20px;
+  padding: 3px 9px;
+  white-space: nowrap;
+  letter-spacing: -0.01em;
+}
+
+.tool-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.tool-grid-sub {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 8px;
+}
+
+.btn.tool-btn {
+  min-height: 40px;
+  padding: 8px 6px;
+  font-size: 0.85rem;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.btn.tool-btn-sm {
+  min-height: 36px;
+  font-size: 0.78rem;
+}
+
+.tool-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--brand);
+  color: #fff;
+  font-size: 0.66rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.tool-hint {
+  margin-top: 11px;
+  font-size: 0.76rem;
+}
+
+/* ---------------- 견적 목록 · 프리셋 목록 ---------------- */
+.modal-card.modal-card-wide {
+  max-width: 540px;
+}
+
+.modal-lead {
+  font-size: 0.84rem;
+  color: #475569;
+  line-height: 1.6;
+  margin-bottom: 4px;
+}
+
+.list-section {
+  margin-top: 16px;
+}
+
+.list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--text-strong);
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 7px;
+  margin-bottom: 9px;
+}
+
+.list-count {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.quote-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.quote-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 9px 11px;
+  background: #FCFDFF;
+}
+
+.quote-row-main {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.quote-row-client {
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: var(--text-strong);
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+
+.quote-row-title {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  margin-top: 1px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.quote-row-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin-top: 3px;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.quote-row-meta strong {
+  color: var(--brand-dark);
+  font-size: 0.78rem;
+}
+
+.quote-row-actions {
+  display: flex;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.quote-row-actions .btn {
+  min-height: 28px;
+  padding: 4px 9px;
+  font-size: 0.72rem;
+}
+
+.btn-ghost {
+  background: #fff;
+  border-color: var(--border);
+  color: var(--text-muted);
+}
+
+.btn-ghost:hover {
+  background: var(--danger-light);
+  border-color: #F3C1C1;
+  color: var(--danger);
+}
+
+.empty-note {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  line-height: 1.55;
+  padding: 10px 12px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 8px;
+  word-break: keep-all;
+}
+
+.list-note {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  line-height: 1.55;
+  margin-top: 10px;
+  word-break: keep-all;
+}
+
+.modal-save-btn {
+  margin-top: 16px;
+}
+
+.modal-body .btn-block + .btn-block {
+  margin-top: 8px;
+}
+
+.preset-save-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+  margin-top: 12px;
+}
+
+.preset-save-row input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.preset-save-row .btn {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.info-summary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 12px;
+  margin: 14px 0;
+  padding: 12px 14px;
+  background: #F8FAFC;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 0.79rem;
+}
+
+.info-summary dt {
+  color: var(--text-muted);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.info-summary dd {
+  margin: 0;
+  color: var(--text-strong);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.backup-box {
+  border: 1px dashed var(--brand);
+  border-radius: 8px;
+  padding: 14px;
+  background: var(--brand-light);
+}
+
+.backup-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: var(--brand-dark);
+}
+
+.backup-desc {
+  font-size: 0.77rem;
+  color: #3F5D57;
+  line-height: 1.55;
+  margin: 6px 0 10px;
+  word-break: keep-all;
+}
+
+.backup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.backup-actions .btn {
+  flex: 1 1 140px;
+  min-height: 38px;
+  padding: 8px 10px;
+  font-size: 0.81rem;
+  background: #fff;
+}
+
+.file-btn {
+  cursor: pointer;
+  text-align: center;
+}
+
+.pro-chip {
+  display: inline-block;
+  background: var(--danger);
+  color: #fff;
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  padding: 1px 6px;
+  border-radius: 10px;
+  vertical-align: middle;
+}
+
+.pro-feature-list {
+  list-style: none;
+  margin: 12px 0 14px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.81rem;
+  color: #334155;
+}
+
+.pro-feature-list li {
+  position: relative;
+  padding-left: 18px;
+  line-height: 1.45;
+  word-break: keep-all;
+}
+
+.pro-feature-list li::before {
+  content: '✓';
+  position: absolute;
+  left: 0;
+  color: var(--brand);
+  font-weight: 800;
+}
+
+.modal-later-btn {
+  margin-top: 8px;
+}
+
+.sheet-client-contact {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  margin-top: 3px;
+}
+
+.sheet-empty {
+  color: var(--text-muted);
+  font-size: 0.82rem;
 }
 
 .summary-top {
@@ -1842,6 +2187,61 @@ input[type="range"] {
 
   .pay-account-no {
     font-size: 0.94rem;
+  }
+
+  /* 내 견적 도구: 390px에서도 두 줄로 단정하게 */
+  .tool-card {
+    padding: 16px;
+  }
+
+  .tool-head {
+    margin-bottom: 10px;
+  }
+
+  .tool-btn .btn-icon {
+    display: none;
+  }
+
+  .btn.tool-btn {
+    font-size: 0.8rem;
+    padding: 8px 4px;
+    gap: 3px;
+  }
+
+  .btn.tool-btn-sm {
+    font-size: 0.74rem;
+  }
+
+  .tool-status {
+    font-size: 0.65rem;
+    padding: 2px 7px;
+  }
+
+  .quote-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 7px;
+  }
+
+  .quote-row-actions {
+    justify-content: flex-end;
+  }
+
+  .quote-row-actions .btn {
+    flex: 1 1 0;
+  }
+
+  .info-summary {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1px 0;
+  }
+
+  .info-summary dd {
+    margin-bottom: 7px;
+  }
+
+  .info-summary dd:last-child {
+    margin-bottom: 0;
   }
 }
 

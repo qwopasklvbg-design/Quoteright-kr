@@ -51,6 +51,24 @@
     <div class="workspace-grid">
       <!-- 좌측: 입력 폼 -->
       <section class="input-panel no-print">
+        <!-- 0. 내 견적 도구 (프로필·새 견적·저장·프리셋·백업) -->
+        <div class="card panel-card tool-card">
+          <div class="tool-head">
+            <h3 class="panel-title">내 견적 도구</h3>
+            <span class="tool-status" id="toolStatus">무료 · 저장 0/1 · 프리셋 0/1</span>
+          </div>
+          <div class="tool-grid">
+            <button type="button" id="newQuoteBtn" class="btn btn-primary tool-btn"><span class="btn-icon">＋</span> 새 견적</button>
+            <button type="button" id="savedQuotesBtn" class="btn btn-outline tool-btn"><span class="btn-icon">🗂</span> 불러오기<span class="tool-count" id="savedQuotesCount" hidden>0</span></button>
+            <button type="button" id="saveQuoteBtn" class="btn btn-outline tool-btn"><span class="btn-icon">💾</span> 저장</button>
+          </div>
+          <div class="tool-grid tool-grid-sub">
+            <button type="button" id="presetsBtn" class="btn btn-outline tool-btn tool-btn-sm">🏷 단가 프리셋<span class="tool-count" id="presetCount" hidden>0</span></button>
+            <button type="button" id="myInfoBtn" class="btn btn-outline tool-btn tool-btn-sm">👤 내 정보 · 백업</button>
+          </div>
+          <p class="field-hint tool-hint">상호·연락처·세무 유형·기본 시급은 <strong>내 정보</strong>로 따로 저장되어 [새 견적]을 눌러도 유지됩니다. 저장·불러오기는 무료 1건까지, PRO는 히스토리 50건·프리셋 여러 개·JSON 백업까지 제공합니다.</p>
+        </div>
+
         <!-- 1. 업종별 프리셋 -->
         <div class="card panel-card">
           <h3 class="panel-title">1. 내 업종 선택 (빠른 프리셋)</h3>
@@ -102,9 +120,15 @@
               <input type="email" id="bizEmail" placeholder="name@example.com">
             </div>
           </div>
-          <div class="form-group">
-            <label for="jobTitle">프로젝트명</label>
-            <input type="text" id="jobTitle" placeholder="예: 브랜드 웹페이지 디자인">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="clientContact">고객 담당자 연락처 (선택)</label>
+              <input type="text" id="clientContact" placeholder="예: 김과장 010-0000-0000">
+            </div>
+            <div class="form-group">
+              <label for="jobTitle">프로젝트명</label>
+              <input type="text" id="jobTitle" placeholder="예: 브랜드 웹페이지 디자인">
+            </div>
           </div>
           <div class="form-group">
             <label for="bizBank">입금 계좌번호 (견적서 하단 표기용)</label>
@@ -285,7 +309,7 @@
   <section class="pricing-section no-print" id="pricing">
     <div class="container">
       <h2 class="section-title">무료로 충분히 써보고, 워터마크만 지우세요</h2>
-      <p class="section-desc">계산·카톡 복사·견적서 작성은 모두 무료입니다. PRO는 PDF 견적서의 워터마크를 없애는 1회 결제 라이선스입니다.</p>
+      <p class="section-desc">계산·카톡 복사·견적서 작성은 모두 무료입니다. PRO는 워터마크 제거에 견적 히스토리 50건·맞춤 단가 프리셋·JSON 백업까지 더한 1회 결제 라이선스입니다.</p>
       <div class="pricing-table-wrap">
         <table class="pricing-table">
           <thead>
@@ -315,6 +339,26 @@
               <th scope="row">견적서 PDF 저장 / 인쇄</th>
               <td class="col-free">워터마크 포함</td>
               <td class="col-pro"><strong>워터마크 제거</strong></td>
+            </tr>
+            <tr>
+              <th scope="row">내 정보 고정 · 새 견적 시작</th>
+              <td class="col-free">가능</td>
+              <td class="col-pro">가능</td>
+            </tr>
+            <tr>
+              <th scope="row">견적 저장 · 불러와 복제</th>
+              <td class="col-free">최근 1건</td>
+              <td class="col-pro"><strong>히스토리 최대 50건</strong></td>
+            </tr>
+            <tr>
+              <th scope="row">맞춤 단가 프리셋</th>
+              <td class="col-free">1개</td>
+              <td class="col-pro">여러 개 저장 · 원클릭 적용</td>
+            </tr>
+            <tr>
+              <th scope="row">JSON 백업 / 불러오기</th>
+              <td class="col-free">—</td>
+              <td class="col-pro"><strong>가능 (기기 이동)</strong></td>
             </tr>
             <tr>
               <th scope="row">사용 기간</th>
@@ -355,6 +399,13 @@
           </div>
         </details>
         <details class="faq-item">
+          <summary>저장한 견적은 어디에 보관되나요? 다른 기기에서도 볼 수 있나요?</summary>
+          <div class="faq-body">
+            <p>내 정보·저장한 견적·맞춤 프리셋은 서버 계정이나 로그인 없이 <strong>이 브라우저(localStorage)</strong>에만 저장됩니다. 그래서 기기나 브라우저가 바뀌면 자동으로 연동되지 않습니다.</p>
+            <p>PRO는 <strong>JSON 백업 / 불러오기</strong>로 내 정보·프리셋·견적 히스토리를 파일 하나에 담아 다른 기기로 옮길 수 있습니다. 브라우저의 사이트 데이터(방문 기록)를 삭제하면 저장된 견적도 함께 지워지니, 꼭 남길 견적은 PDF로 저장하거나 PRO 백업을 권합니다.</p>
+          </div>
+        </details>
+        <details class="faq-item">
           <summary>환불은 어떻게 되나요?</summary>
           <div class="faq-body">
             <p><strong>디지털 라이선스 코드 발급 전에는 100% 환불 가능</strong>합니다. 입금 후 키를 받기 전이라면 qwopasklvbg@gmail.com으로 요청해 주세요.</p>
@@ -388,7 +439,13 @@
         <button id="modalClose" class="modal-close-btn" aria-label="닫기">&times;</button>
       </div>
       <div class="modal-body">
-        <p>프로 라이선스를 활성화하면 PDF 견적서 하단의 워터마크가 영구 제거됩니다.</p>
+        <p>프로 라이선스를 활성화하면 PDF 견적서의 워터마크 제거와 함께 견적을 여러 건 보관하고 다시 쓸 수 있습니다.</p>
+        <ul class="pro-feature-list">
+          <li>PDF 견적서 워터마크 영구 제거</li>
+          <li>견적 히스토리 최대 50건 저장 · 불러와 복제 · 개별 삭제</li>
+          <li>맞춤 단가 프리셋 여러 개 저장 · 원클릭 적용</li>
+          <li>내 정보 · 프리셋 · 히스토리 JSON 백업 / 불러오기 (기기 이동)</li>
+        </ul>
         <div class="pro-pricing-box">
           <span class="pro-badge">출시 한정 얼리버드</span>
           <div class="pro-price">
@@ -415,6 +472,106 @@
           <button id="applyLicense" class="btn btn-primary">등록하기</button>
         </div>
         <div id="licenseMsg" class="license-msg" role="status" aria-live="polite" style="display:none;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 견적 불러오기 모달 -->
+  <div id="quotesModal" class="modal-overlay no-print" style="display:none;">
+    <div class="modal-card modal-card-wide">
+      <div class="modal-header">
+        <h3>🗂 견적 불러오기</h3>
+        <button type="button" class="modal-close-btn" data-close-modal="quotesModal" aria-label="닫기">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-lead">불러오면 문서번호·발행일·유효기간이 <strong>오늘 기준으로 새로 채번</strong>됩니다. 상호·연락처는 현재 내 정보로 유지되고, 금액·일정만 고쳐 다시 쓸 수 있습니다.</p>
+
+        <div class="list-section">
+          <div class="list-head"><span>최근 작성 견적</span><span class="list-count">자동 보관 1건 (무료 포함)</span></div>
+          <div id="lastQuoteList" class="quote-list"></div>
+        </div>
+
+        <div class="list-section">
+          <div class="list-head"><span>저장한 견적</span><span class="list-count" id="historyCount">0 / 1</span></div>
+          <div id="historyList" class="quote-list"></div>
+          <p class="list-note" id="historyNote">무료는 저장 1건까지 보관됩니다. PRO는 최대 50건까지 저장하고 목록에서 개별 삭제할 수 있습니다.</p>
+        </div>
+
+        <button type="button" id="modalSaveBtn" class="btn btn-outline btn-block modal-save-btn">💾 지금 작성 중인 견적 저장</button>
+        <button type="button" id="quotesProBtn" class="btn btn-primary btn-block">⚡ PRO 히스토리 50건 잠금 해제 (9,900원)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 맞춤 단가 프리셋 모달 -->
+  <div id="presetModal" class="modal-overlay no-print" style="display:none;">
+    <div class="modal-card modal-card-wide">
+      <div class="modal-header">
+        <h3>🏷 내 맞춤 단가 프리셋</h3>
+        <button type="button" class="modal-close-btn" data-close-modal="presetModal" aria-label="닫기">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-lead">지금 설정한 <strong>시급·세무 유형·플랫폼 수수료·기본 수정 횟수·특약 문구</strong>를 이름을 붙여 저장하고, 다음 견적에서 원클릭으로 불러 쓰세요.</p>
+        <div class="preset-save-row">
+          <input type="text" id="presetNameInput" maxlength="24" placeholder="예: 디자인 단가, 영상 급행 단가" autocomplete="off">
+          <button type="button" id="presetSaveBtn" class="btn btn-primary">저장</button>
+        </div>
+        <div id="presetMsg" class="license-msg" role="status" aria-live="polite" style="display:none;"></div>
+
+        <div class="list-section">
+          <div class="list-head"><span>저장된 프리셋</span><span class="list-count" id="presetListCount">0 / 1</span></div>
+          <div id="presetList" class="quote-list"></div>
+        </div>
+
+        <button type="button" id="presetProBtn" class="btn btn-primary btn-block">⚡ PRO로 프리셋 여러 개 저장 (9,900원)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 내 정보 · JSON 백업 모달 -->
+  <div id="infoModal" class="modal-overlay no-print" style="display:none;">
+    <div class="modal-card modal-card-wide">
+      <div class="modal-header">
+        <h3>👤 내 정보 · JSON 백업</h3>
+        <button type="button" class="modal-close-btn" data-close-modal="infoModal" aria-label="닫기">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-lead">상호·연락처·이메일·세무 유형·기본 시급·특약 문구는 <strong>내 정보</strong>로 따로 저장되어 재방문하거나 [새 견적]을 눌러도 그대로 유지됩니다. 아래 값은 입력 폼에서 바로 고칠 수 있습니다.</p>
+        <dl class="info-summary" id="infoSummary"></dl>
+
+        <div class="backup-box">
+          <div class="backup-title">JSON 백업 / 불러오기 <span class="pro-chip">PRO</span></div>
+          <p class="backup-desc">내 정보·맞춤 프리셋·견적 히스토리를 하나의 JSON 파일로 내려받고, 다른 기기나 브라우저에서 그대로 복원합니다.</p>
+          <div class="backup-actions">
+            <button type="button" id="exportBtn" class="btn btn-outline">⬇ JSON 내보내기</button>
+            <label class="btn btn-outline file-btn" for="importFile">⬆ JSON 불러오기</label>
+            <input type="file" id="importFile" accept="application/json,.json" hidden>
+          </div>
+          <div id="infoMsg" class="license-msg" role="status" aria-live="polite" style="display:none;"></div>
+        </div>
+
+        <p class="list-note">저장 위치는 이 브라우저(localStorage)뿐이며 서버로 전송되지 않습니다. 브라우저의 사이트 데이터를 지우면 함께 삭제됩니다.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- PRO 안내 모달 -->
+  <div id="proGateModal" class="modal-overlay no-print" style="display:none;">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="proGateTitle">⚡ PRO 전용 기능</h3>
+        <button type="button" class="modal-close-btn" data-close-modal="proGateModal" aria-label="닫기">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p id="proGateDesc"></p>
+        <ul class="pro-feature-list">
+          <li>견적 히스토리 최대 50건 저장 · 복제 · 개별 삭제</li>
+          <li>맞춤 단가 프리셋 여러 개 저장 · 원클릭 적용</li>
+          <li>내 정보 · 프리셋 · 히스토리 JSON 백업 / 불러오기</li>
+          <li>PDF 견적서 워터마크 제거</li>
+        </ul>
+        <button type="button" id="proGateCta" class="btn btn-primary btn-block">9,900원 · PRO 라이선스 안내</button>
+        <button type="button" class="btn btn-outline btn-block modal-later-btn" data-close-modal="proGateModal">나중에</button>
       </div>
     </div>
   </div>
