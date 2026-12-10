@@ -49,6 +49,8 @@ body {
   font-size: 16px;
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
+  word-break: keep-all;
+  overflow-wrap: break-word;
 }
 
 h1, h2, h3, h4 {
@@ -356,6 +358,7 @@ input[type="range"] {
 
 .field-hint {
   font-size: 0.79rem;
+  text-wrap: pretty;
   color: var(--text-muted);
   line-height: 1.5;
   margin-top: 8px;
@@ -953,11 +956,24 @@ input[type="range"] {
 }
 
 .sheet-footer {
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  gap: 26px;
+  flex-wrap: wrap;
   text-align: center;
   font-size: 0.95rem;
   color: var(--text-main);
   padding-top: 12px;
   word-break: keep-all;
+}
+
+.sheet-footer p {
+  margin: 0;
+}
+
+.sheet-footer-sign strong {
+  color: var(--text-strong);
 }
 
 .sheet-watermark {
@@ -1678,6 +1694,13 @@ input[type="range"] {
   .sheet-watermark {
     font-size: 2.1rem;
     letter-spacing: 3px;
+  }
+
+  .sheet-footer {
+    flex-direction: column;
+    gap: 6px;
+    align-items: center;
+    font-size: 0.9rem;
   }
 
   .pricing-section,

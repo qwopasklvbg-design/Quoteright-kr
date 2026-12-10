@@ -523,7 +523,8 @@
       </div>
 
       <div class="sheet-footer">
-        위와 같이 견적합니다. &nbsp;&nbsp; <strong>${esc(biz)}</strong> (인)
+        <p class="sheet-footer-note">위와 같이 견적합니다.</p>
+        <p class="sheet-footer-sign"><strong>${esc(biz)}</strong> (인)</p>
       </div>
 
       ${!isPro ? `<div class="sheet-watermark">PREVIEW 견적라이트</div>` : ''}
