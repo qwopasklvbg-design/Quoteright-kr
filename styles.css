@@ -173,6 +173,7 @@ a {
   color: #475569;
   margin-bottom: 26px;
   line-height: 1.7;
+  word-break: keep-all;
 }
 
 .hero-features {
