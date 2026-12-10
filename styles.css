@@ -723,6 +723,178 @@ input[type="range"] {
   overflow-wrap: anywhere;
 }
 
+.modal-lead-sub {
+  margin-top: -6px;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.info-form {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.info-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.info-actions .btn {
+  flex: 1 1 0;
+}
+
+/* 견적서 상호 로고 설정 */
+.logo-box {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px;
+  margin-top: 14px;
+  background: #FCFDFF;
+}
+
+.logo-box-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.logo-box-head strong {
+  font-size: 0.9rem;
+  color: var(--text-strong);
+}
+
+.logo-box-hint {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
+.logo-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.logo-option {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  align-items: flex-start;
+  padding: 9px 10px;
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  background: #fff;
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+  transition: border-color .15s, background .15s;
+}
+
+.logo-option:hover {
+  border-color: var(--brand-line);
+}
+
+.logo-option.is-active {
+  border-color: var(--brand);
+  background: var(--brand-light);
+}
+
+.logo-option.is-locked {
+  opacity: 0.72;
+}
+
+.logo-option-name {
+  font-size: 0.83rem;
+  font-weight: 800;
+  color: var(--text-strong);
+}
+
+.logo-option.is-active .logo-option-name {
+  color: var(--brand-dark);
+}
+
+.logo-option-tag {
+  font-size: 0.67rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.logo-icon-picker {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.logo-icon-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 2px 6px;
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 0.66rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color .15s, background .15s;
+}
+
+.logo-icon-btn svg {
+  width: 22px;
+  height: 22px;
+}
+
+.logo-icon-btn:hover {
+  border-color: var(--brand-line);
+}
+
+.logo-icon-btn.is-active {
+  border-color: var(--brand);
+  background: var(--brand-light);
+  color: var(--brand-dark);
+}
+
+.logo-upload {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.logo-preview {
+  width: 76px;
+  height: 76px;
+  object-fit: contain;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fff;
+  padding: 6px;
+}
+
+.logo-upload-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.logo-upload-status {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
 .backup-box {
   border: 1px dashed var(--brand);
   border-radius: 8px;
@@ -1077,19 +1249,37 @@ input[type="range"] {
   min-width: 0;
 }
 
-.sheet-logo-placeholder {
+.sheet-logo {
   flex: 0 0 auto;
-  width: 46px;
-  height: 46px;
-  background: var(--brand);
-  color: #fff;
-  font-weight: 800;
-  font-size: 1.05rem;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 8px;
-  letter-spacing: -0.02em;
+}
+
+.sheet-logo-icon {
+  width: 46px;
+  height: 46px;
+  background: var(--brand-light);
+  border: 1px solid var(--brand-line);
+  border-radius: 10px;
+  color: var(--brand);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.sheet-logo-icon svg {
+  width: 27px;
+  height: 27px;
+  display: block;
+}
+
+.sheet-logo-img {
+  width: auto;
+  height: auto;
+  max-width: 96px;
+  max-height: 56px;
+  object-fit: contain;
+  display: block;
 }
 
 .sheet-biz-info {
@@ -2231,17 +2421,30 @@ input[type="range"] {
     flex: 1 1 0;
   }
 
-  .info-summary {
+  .info-summary,
+  .logo-options {
     grid-template-columns: minmax(0, 1fr);
-    gap: 1px 0;
   }
 
-  .info-summary dd {
-    margin-bottom: 7px;
+  .logo-option {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 11px;
   }
 
-  .info-summary dd:last-child {
-    margin-bottom: 0;
+  .logo-icon-picker {
+    gap: 4px;
+  }
+
+  .logo-icon-btn {
+    font-size: 0.6rem;
+    padding: 7px 1px 5px;
+  }
+
+  .logo-icon-btn svg {
+    width: 20px;
+    height: 20px;
   }
 }
 

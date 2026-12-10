@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>견적라이트 (QuoteRight) — 1인 프리랜서 외주 견적·실수령 역산기</title>
   <meta name="description" content="외주 맡고 후회하지 마세요. 비사업자 3.3% 원천징수와 일반과세자 부가세 10%를 구분해 역산하고, 플랫폼 수수료와 추가 수정까지 반영한 적정 견적서를 60초 만에 카톡과 PDF로 만듭니다.">
-  <link rel="stylesheet" href="styles.css?v=20261210b">
+  <link rel="stylesheet" href="styles.css?v=20261210c">
 </head>
 <body>
   <!-- 헤더 / 내비 -->
@@ -55,18 +55,18 @@
         <div class="card panel-card tool-card">
           <div class="tool-head">
             <h3 class="panel-title">내 견적 도구</h3>
-            <span class="tool-status" id="toolStatus">무료 · 저장 0/1 · 프리셋 0/1</span>
+            <span class="tool-status" id="toolStatus">무료 · 직접 저장 0/1</span>
           </div>
           <div class="tool-grid">
             <button type="button" id="newQuoteBtn" class="btn btn-primary tool-btn"><span class="btn-icon">＋</span> 새 견적</button>
             <button type="button" id="savedQuotesBtn" class="btn btn-outline tool-btn"><span class="btn-icon">🗂</span> 불러오기<span class="tool-count" id="savedQuotesCount" hidden>0</span></button>
-            <button type="button" id="saveQuoteBtn" class="btn btn-outline tool-btn"><span class="btn-icon">💾</span> 저장</button>
+            <button type="button" id="saveQuoteBtn" class="btn btn-outline tool-btn"><span class="btn-icon">💾</span> 직접 저장</button>
           </div>
           <div class="tool-grid tool-grid-sub">
             <button type="button" id="presetsBtn" class="btn btn-outline tool-btn tool-btn-sm">🏷 단가 프리셋<span class="tool-count" id="presetCount" hidden>0</span></button>
             <button type="button" id="myInfoBtn" class="btn btn-outline tool-btn tool-btn-sm">👤 내 정보 · 백업</button>
           </div>
-          <p class="field-hint tool-hint">상호·연락처·세무 유형·기본 시급은 <strong>내 정보</strong>로 따로 저장되어 [새 견적]을 눌러도 유지됩니다. 저장·불러오기는 무료 1건까지, PRO는 히스토리 50건·프리셋 여러 개·JSON 백업까지 제공합니다.</p>
+          <p class="field-hint tool-hint">상호·연락처·세무 유형·기본 시급·로고는 <strong>내 정보</strong>로 따로 저장되어 [새 견적]을 눌러도 유지됩니다. <strong>직접 저장</strong>은 무료 1건·PRO 50건, <strong>자동 보관</strong>은 [새 견적] 직전 견적 1건으로 무료도 [불러오기]에서 복제할 수 있습니다.</p>
         </div>
 
         <!-- 1. 업종별 프리셋 -->
@@ -346,6 +346,11 @@
               <td class="col-pro">가능</td>
             </tr>
             <tr>
+              <th scope="row">견적서 상호 로고</th>
+              <td class="col-free">상호명만 · 업종 아이콘 5종</td>
+              <td class="col-pro"><strong>본인 로고 이미지 업로드</strong></td>
+            </tr>
+            <tr>
               <th scope="row">견적 저장 · 불러와 복제</th>
               <td class="col-free">최근 1건</td>
               <td class="col-pro"><strong>히스토리 최대 50건</strong></td>
@@ -442,6 +447,7 @@
         <p>프로 라이선스를 활성화하면 PDF 견적서의 워터마크 제거와 함께 견적을 여러 건 보관하고 다시 쓸 수 있습니다.</p>
         <ul class="pro-feature-list">
           <li>PDF 견적서 워터마크 영구 제거</li>
+          <li>견적서에 내 로고 이미지 업로드 (PNG·JPG·WebP 자동 리사이즈)</li>
           <li>견적 히스토리 최대 50건 저장 · 불러와 복제 · 개별 삭제</li>
           <li>맞춤 단가 프리셋 여러 개 저장 · 원클릭 적용</li>
           <li>내 정보 · 프리셋 · 히스토리 JSON 백업 / 불러오기 (기기 이동)</li>
@@ -485,19 +491,20 @@
       </div>
       <div class="modal-body">
         <p class="modal-lead">불러오면 문서번호·발행일·유효기간이 <strong>오늘 기준으로 새로 채번</strong>됩니다. 상호·연락처는 현재 내 정보로 유지되고, 금액·일정만 고쳐 다시 쓸 수 있습니다.</p>
+        <p class="modal-lead modal-lead-sub">목록은 두 가지입니다. <strong>자동 보관</strong>은 [새 견적]을 누를 때 직전 견적을 무료로 1건 남기는 것이고, <strong>직접 저장</strong>은 [직접 저장] 버튼으로 보관하는 것으로 무료 1건 · PRO 50건까지입니다.</p>
 
         <div class="list-section">
-          <div class="list-head"><span>최근 작성 견적</span><span class="list-count">자동 보관 1건 (무료 포함)</span></div>
+          <div class="list-head"><span>최근 작성 견적 (자동 보관)</span><span class="list-count" id="lastQuoteCount">자동 보관 0/1</span></div>
           <div id="lastQuoteList" class="quote-list"></div>
         </div>
 
         <div class="list-section">
-          <div class="list-head"><span>저장한 견적</span><span class="list-count" id="historyCount">0 / 1</span></div>
+          <div class="list-head"><span>저장한 견적 (직접 저장)</span><span class="list-count" id="historyCount">직접 저장 0 / 1</span></div>
           <div id="historyList" class="quote-list"></div>
           <p class="list-note" id="historyNote">무료는 저장 1건까지 보관됩니다. PRO는 최대 50건까지 저장하고 목록에서 개별 삭제할 수 있습니다.</p>
         </div>
 
-        <button type="button" id="modalSaveBtn" class="btn btn-outline btn-block modal-save-btn">💾 지금 작성 중인 견적 저장</button>
+        <button type="button" id="modalSaveBtn" class="btn btn-outline btn-block modal-save-btn">💾 지금 작성 중인 견적 직접 저장</button>
         <button type="button" id="quotesProBtn" class="btn btn-primary btn-block">⚡ PRO 히스토리 50건 잠금 해제 (9,900원)</button>
       </div>
     </div>
@@ -528,16 +535,106 @@
     </div>
   </div>
 
-  <!-- 내 정보 · JSON 백업 모달 -->
+  <!-- 내 정보 · 로고 · JSON 백업 모달 -->
   <div id="infoModal" class="modal-overlay no-print" style="display:none;">
     <div class="modal-card modal-card-wide">
       <div class="modal-header">
-        <h3>👤 내 정보 · JSON 백업</h3>
+        <h3>👤 내 정보 · 로고 · JSON 백업</h3>
         <button type="button" class="modal-close-btn" data-close-modal="infoModal" aria-label="닫기">&times;</button>
       </div>
       <div class="modal-body">
-        <p class="modal-lead">상호·연락처·이메일·세무 유형·기본 시급·특약 문구는 <strong>내 정보</strong>로 따로 저장되어 재방문하거나 [새 견적]을 눌러도 그대로 유지됩니다. 아래 값은 입력 폼에서 바로 고칠 수 있습니다.</p>
-        <dl class="info-summary" id="infoSummary"></dl>
+        <p class="modal-lead">상호·연락처·기본 시급·로고 같은 <strong>내 고정 정보</strong>를 여기서 바로 고치고 저장하세요. 저장하면 입력 폼과 견적서 미리보기에 바로 반영되고, [새 견적]이나 재방문에도 그대로 유지됩니다.</p>
+
+        <form id="infoForm" class="info-form" novalidate>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="infoBizName">상호 / 성명</label>
+              <input type="text" id="infoBizName" maxlength="40" placeholder="예: 스튜디오 여름" autocomplete="off">
+            </div>
+            <div class="form-group">
+              <label for="infoHourlyRate">기본 시급 (원)</label>
+              <input type="number" id="infoHourlyRate" min="0" step="1000" placeholder="예: 50000">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="infoBizPhone">연락처</label>
+              <input type="tel" id="infoBizPhone" maxlength="20" placeholder="010-0000-0000" autocomplete="off">
+            </div>
+            <div class="form-group">
+              <label for="infoBizEmail">이메일</label>
+              <input type="email" id="infoBizEmail" maxlength="60" placeholder="name@example.com" autocomplete="off">
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="infoBizBank">입금 계좌번호 (견적서 하단 표기)</label>
+            <input type="text" id="infoBizBank" maxlength="60" placeholder="예: 카카오뱅크 3333-01-xxxxxxx" autocomplete="off">
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="infoTaxType">정산·세무 유형</label>
+              <select id="infoTaxType">
+                <option value="free_33">프리랜서 3.3% 원천징수</option>
+                <option value="vat_taxable">일반과세자 (VAT 10% 별도)</option>
+                <option value="vat_exempt">면세 / 간이과세</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="infoPlatformFee">플랫폼 수수료 (%)</label>
+              <input type="number" id="infoPlatformFee" min="0" max="25" step="0.1" placeholder="예: 10">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="infoPlatformLeadCost">건당 견적 발송비 (원)</label>
+              <input type="number" id="infoPlatformLeadCost" min="0" step="500" placeholder="0">
+            </div>
+            <div class="form-group">
+              <label for="infoScopeNotes">기본 특약 문구</label>
+              <textarea id="infoScopeNotes" rows="2" maxlength="300"></textarea>
+            </div>
+          </div>
+
+          <!-- 견적서 상호 로고 -->
+          <div class="logo-box">
+            <div class="logo-box-head">
+              <strong>견적서 상호 로고</strong>
+              <span class="logo-box-hint">견적서 상단에 표시됩니다 · 내 정보에 저장</span>
+            </div>
+            <div class="logo-options" role="radiogroup" aria-label="견적서 로고 방식">
+              <button type="button" class="logo-option is-active" data-logo-type="text" role="radio" aria-checked="true">
+                <span class="logo-option-name">상호명만</span>
+                <span class="logo-option-tag">기본 · 무료</span>
+              </button>
+              <button type="button" class="logo-option" data-logo-type="icon" role="radio" aria-checked="false">
+                <span class="logo-option-name">업종 아이콘</span>
+                <span class="logo-option-tag">5종 · 무료</span>
+              </button>
+              <button type="button" class="logo-option" data-logo-type="upload" role="radio" aria-checked="false">
+                <span class="logo-option-name">내 로고 이미지</span>
+                <span class="logo-option-tag">이미지 업로드 <span class="pro-chip">PRO</span></span>
+              </button>
+            </div>
+            <div class="logo-icon-picker" id="logoIconPicker" role="radiogroup" aria-label="업종 아이콘 선택" hidden></div>
+            <div class="logo-upload" id="logoUploadBox" hidden>
+              <img id="logoPreview" class="logo-preview" alt="업로드한 로고 미리보기" hidden>
+              <div class="logo-upload-actions">
+                <label class="btn btn-outline btn-xs file-btn" for="logoFileInput">이미지 선택</label>
+                <input type="file" id="logoFileInput" accept="image/png,image/jpeg,image/webp" hidden>
+                <button type="button" id="logoClearBtn" class="btn btn-ghost btn-xs" disabled>로고 지우기</button>
+                <button type="button" id="logoResetBtn" class="btn btn-ghost btn-xs">초기화</button>
+              </div>
+              <p class="logo-upload-status" id="logoUploadStatus"></p>
+            </div>
+            <div id="logoMsg" class="license-msg" role="status" aria-live="polite" style="display:none;"></div>
+          </div>
+
+          <div class="info-actions">
+            <button type="submit" id="infoSaveBtn" class="btn btn-primary">내 정보 저장</button>
+            <button type="button" class="btn btn-outline" data-close-modal="infoModal">닫기</button>
+          </div>
+          <div id="infoSaveMsg" class="license-msg" role="status" aria-live="polite" style="display:none;"></div>
+        </form>
 
         <div class="backup-box">
           <div class="backup-title">JSON 백업 / 불러오기 <span class="pro-chip">PRO</span></div>
@@ -567,6 +664,7 @@
         <ul class="pro-feature-list">
           <li>견적 히스토리 최대 50건 저장 · 복제 · 개별 삭제</li>
           <li>맞춤 단가 프리셋 여러 개 저장 · 원클릭 적용</li>
+          <li>견적서에 내 로고 이미지 업로드</li>
           <li>내 정보 · 프리셋 · 히스토리 JSON 백업 / 불러오기</li>
           <li>PDF 견적서 워터마크 제거</li>
         </ul>
@@ -579,6 +677,6 @@
   <!-- 토스트 -->
   <div id="toast" class="toast no-print" role="status" aria-live="polite"></div>
 
-  <script src="app.js?v=20261210b"></script>
+  <script src="app.js?v=20261210c"></script>
 </body>
 </html>
