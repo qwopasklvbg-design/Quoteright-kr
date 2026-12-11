@@ -214,6 +214,8 @@
     }
     if (typeof s.signature !== 'string') s.signature = '';
     if (typeof s.signatureOff !== 'boolean') s.signatureOff = false;
+    // 예전 통합 값(면세·간이과세)은 면세사업자로 옮긴다. 계산 결과는 그대로(부가세 없음)다.
+    if (s.taxType === 'vat_exempt') s.taxType = 'tax_free';
     return s;
   }
 
@@ -1396,6 +1398,7 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
     // 내 고정 정보: 저장된 프로필이 없으면 기존 일감 상태에서 이관(마이그레이션)
     const storedProfile = loadJson(PROFILE_KEY, null);
     profile = Object.assign({}, pick(DEFAULTS, PROFILE_FIELDS), storedProfile || pick(saved, PROFILE_FIELDS));
+    if (profile.taxType === 'vat_exempt') profile.taxType = 'tax_free'; // 예전 통합 값 마이그레이션
     if (profile.logoType !== 'upload') profile.logoType = 'text';  // 업종 아이콘 설정은 없어졌다
     if (typeof profile.signature !== 'string') profile.signature = '';
     PROFILE_FIELDS.forEach((k) => {
