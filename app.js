@@ -13,7 +13,7 @@
   const PRESETS_KEY = 'quoteright_kr.presets.v1'; // 맞춤 단가 프리셋
   const LICENSE_KEY = 'quoteright_kr.license';
   const QUOTENO_KEY = 'quoteright_kr.quoteno';
-  const MIN_WAGE_2026 = 10030; // 2026년 최저시급 (원)
+  const MIN_WAGE_2026 = 10320; // 2026년 최저시급 (원, 고용노동부 고시 10,320원)
 
   // 무료/PRO 보관 한도
   const FREE_HISTORY_LIMIT = 1;
@@ -250,6 +250,7 @@
   let currentSignature = '';  // 지금 작성 중인 견적의 발신자 서명 (Data URL)
   let savedSignature = '';    // 저장 파일에 남아 있던 서명 (PRO 확인 뒤 되살림)
   let signatureSuppressed = false; // 이번 견적에서 서명을 뺐는지 (새로고침해도 되살리지 않음)
+  let scopeNotesDirty = false; // 특약 문구를 사용자가 직접 고쳤는지 (true면 수정 횟수 연동으로 덮어쓰지 않음)
   let profile = {};      // 내 고정 정보
   let lastQuote = null;  // [새 견적] 직전에 자동 보관한 최근 1건
   let history = [];      // 저장한 견적 (무료 1 / PRO 50)
@@ -342,6 +343,41 @@
     return `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일`;
   }
 
+  /* ------------------------- 기본 특약 ↔ 수정 횟수 연동 ------------------------- */
+  // 수정 횟수를 바꾸면 기본 특약의 ‘기본 수정 N회’만 따라 바뀐다.
+  // 사용자가 특약 입력란을 직접 고친 뒤에는(scopeNotesDirty) 한 글자도 건드리지 않는다.
+  function defaultScopeNotes(count) {
+    const n = clamp(num(count), 0, 20);
+    const phrase = n > 0 ? `기본 수정 ${n}회 포함` : '기본 수정 미포함';
+    return `작업 착수 시 착수금 50%, 최종 완료 시 잔금 50% 지급 기준입니다. ${phrase}, 추가 수정은 시급 기준 별도 청구됩니다.`;
+  }
+
+  function withRevisionCount(text, count) {
+    const n = clamp(num(count), 0, 20);
+    const src = String(text || '');
+    if (!src.trim()) return defaultScopeNotes(n);
+    // ‘기본 수정 2회’, ‘기본 QA 수정 2회’
+    let out = src.replace(/(기본\s*(?:QA\s*)?수정\s*)\d+\s*회(\s*포함)?/g, (m, head, incl) => (
+      n > 0 ? `${head}${n}회${incl || ''}` : '기본 수정 미포함'
+    ));
+    // ‘기본 2회 수정’, ‘기본 2회 수정 포함’
+    out = out.replace(/(기본\s*)\d+\s*회\s*수정(\s*포함)?/g, (m, head, incl) => (
+      n > 0 ? `${head}${n}회 수정${incl || ''}` : '기본 수정 미포함'
+    ));
+    return out;
+  }
+
+  function syncScopeNotesToRevisions() {
+    if (scopeNotesDirty) return false;
+    const ta = $('scopeNotes');
+    const rev = $('revisions');
+    if (!ta || !rev) return false;
+    const next = withRevisionCount(ta.value, rev.value);
+    if (next === ta.value) return false;
+    ta.value = next;
+    return true;
+  }
+
   /* ------------------------- 계산 로직 ------------------------- */
   function compute(s) {
     const mode = s.mode === 'target' ? 'target' : 'rate';
@@ -426,8 +462,10 @@
 
   /* ------------------------- Underpricing 진단 ------------------------- */
   function analyze(c, plannedRaw) {
-    const planned = clamp(num(plannedRaw), 0, 999999999);
-    if (!(planned > 0)) return null;
+    // 예산을 비우면(빈 문자열) 손해·마진 진단을 아예 띄우지 않는다
+    const raw = String(plannedRaw === null || plannedRaw === undefined ? '' : plannedRaw).trim();
+    const planned = clamp(num(raw), 0, 999999999);
+    if (!raw || !(planned > 0)) return null;
 
     // 만약 클라이언트가 제시한 금액(planned)으로 수락했을 때:
     const feeRatio = 1 - (c.platformFee / 100);
@@ -479,6 +517,14 @@
   function render(s) {
     const c = compute(s);
     const diag = analyze(c, s.plannedBudget);
+
+    // 접힌 ‘2. 기본 정보’ 헤더에 현재 상호명을 보여 준다
+    const bizChip = $('bizNameChip');
+    if (bizChip) {
+      const name = String(s.bizName || '').trim();
+      bizChip.textContent = name || '상호명 미입력';
+      bizChip.classList.toggle('is-empty', !name);
+    }
 
     // 견적서 헤더 & 메타
     const feeVal = $('platformFeeVal');
@@ -532,6 +578,7 @@
         diagBox.style.display = 'block';
       } else {
         diagBox.style.display = 'none';
+        diagBox.innerHTML = '';
       }
     }
 
@@ -561,7 +608,8 @@
     let taxBadge = '';
     if (c.taxType === 'free_33') taxBadge = '사업소득 3.3% 원천징수 대상';
     else if (c.taxType === 'vat_taxable') taxBadge = '일반과세 (세금계산서 발행 / VAT 10% 별도)';
-    else taxBadge = '면세 / 영수증 발행';
+    else if (c.taxType === 'simple_tax') taxBadge = '간이과세자 (부가세 없음)';
+    else taxBadge = '면세사업자 (부가세 없음)';
 
     // 견적서 항목 금액은 실제 청구 금액(공급가액)과 합이 맞도록 표시한다.
     // 플랫폼 수수료·원천징수·직접경비를 반영한 배율로 단가를 역산하고, 반올림 차이는 마지막 항목이 흡수한다.
@@ -612,7 +660,7 @@
           <tr>
             <td>
               <strong>프로젝트 작업비</strong>
-              <div class="sheet-subdesc">총 ${hrs(c.totalHours)}시간 투입 기준 · 실효 시급 ${won(c.impliedHourly)}</div>
+              <div class="sheet-subdesc">기획·작업·검수까지 포함한 일괄 견적</div>
             </td>
             <td class="cell-center">1식</td>
             <td class="cell-right col-price">${won(amountBasic)}</td>
@@ -1382,6 +1430,23 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
       });
     });
 
+    // 수정 횟수 ↔ 기본 특약 연동: 사용자가 특약을 직접 고치기 전까지만 숫자를 따라간다
+    const revisionsEl = $('revisions');
+    if (revisionsEl) {
+      ['input', 'change'].forEach((ev) => {
+        revisionsEl.addEventListener(ev, () => {
+          if (syncScopeNotesToRevisions()) {
+            saveState();
+            render(readForm());
+          }
+        });
+      });
+    }
+    const scopeNotesEl = $('scopeNotes');
+    if (scopeNotesEl) {
+      scopeNotesEl.addEventListener('input', () => { scopeNotesDirty = true; });
+    }
+
     // 문서번호가 비어 있으면 오늘 날짜 기준 번호를 자동 발급
     if (!($('quoteNoInput') || {}).value) {
       $('quoteNoInput').value = makeQuoteNumber();
@@ -1410,6 +1475,7 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
         });
         if (p.jobTitle && $('jobTitle')) $('jobTitle').value = p.jobTitle;
         if (p.scopeNotes && $('scopeNotes')) $('scopeNotes').value = p.scopeNotes;
+        scopeNotesDirty = false; // 업종 프리셋의 기본 특약은 다시 수정 횟수를 따라간다
         const hours = num(p.values.hours);
         const totalH = hours + num(p.values.revisions) * num(p.values.revHours);
         if ($('targetHours')) $('targetHours').value = totalH;
@@ -1601,6 +1667,8 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
     on('logoClearBtn', 'click', clearLogoImage);
     on('logoJumpBtn', 'click', () => {
       hideModal('infoModal');
+      const card = $('basicInfoCard');
+      if (card && 'open' in card) card.open = true; // 접힘 상태면 펼쳐서 로고 칸을 보여 준다
       const box = $('logoBox');
       if (!box) return;
       box.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -1686,6 +1754,8 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
       if (!el) return;
       el.value = (profile[k] !== undefined && profile[k] !== null) ? profile[k] : DEFAULTS[k];
     });
+    // 내 정보의 기본 특약은 문구 템플릿이라 수정 횟수 연동을 다시 허용한다
+    scopeNotesDirty = false;
   }
 
   function quoteHasContent(s) {
@@ -1706,7 +1776,9 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
 
   function taxLabel(t) {
     if (t === 'vat_taxable') return '일반과세자 (VAT 10%)';
-    if (t === 'vat_exempt') return '면세·간이과세';
+    if (t === 'simple_tax') return '간이과세자 (부가세 없음)';
+    if (t === 'tax_free') return '면세사업자 (부가세 없음)';
+    if (t === 'vat_exempt') return '면세·간이과세 (부가세 없음)';
     return '비사업자 3.3%';
   }
 
@@ -1737,11 +1809,11 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
   }
 
   function openProGate(kind) {
-    const titles = { history: '견적 저장 · 히스토리', preset: '맞춤 단가 프리셋', backup: 'JSON 백업 / 불러오기', logo: '견적서 로고 이미지 업로드', signature: '발신자 서명 저장' };
+    const titles = { history: '견적 저장 · 히스토리', preset: '내 단가표', backup: '백업 파일로 내보내기 / 가져오기', logo: '견적서 로고 이미지 업로드', signature: '발신자 서명 저장' };
     const descs = {
       history: `무료 버전은 최근 견적 1건까지 저장됩니다. PRO는 견적을 최대 ${PRO_HISTORY_LIMIT}건까지 보관하고, 목록에서 한 번에 불러와 복제하거나 개별 삭제할 수 있습니다.`,
-      preset: `무료 버전은 맞춤 프리셋 1개까지 저장됩니다. PRO는 여러 개(최대 ${PRO_PRESET_LIMIT}개)를 저장해 두고 이름만 보고 원클릭으로 적용할 수 있습니다.`,
-      backup: '내 정보·맞춤 프리셋·견적 히스토리를 JSON 파일 하나로 내려받고, 다른 기기나 브라우저에서 그대로 복원하는 기능은 PRO에 포함됩니다.',
+      preset: `무료 버전은 내 단가표를 1개까지 저장할 수 있습니다. PRO는 여러 개(최대 ${PRO_PRESET_LIMIT}개)를 저장해 두고 이름만 보고 원클릭으로 적용할 수 있습니다.`,
+      backup: '내 정보·내 단가표·견적 히스토리를 백업 파일 하나로 내려받고, 다른 기기나 브라우저에서 그대로 가져오는 기능은 PRO에 포함됩니다.',
       logo: '내 로고 이미지 업로드는 PRO에 포함됩니다. PNG·JPG·WebP 파일을 512px·100KB 이하로 자동 변환해 저장하며, 무료 버전에서도 상호명만 표시로 견적서를 깔끔하게 쓸 수 있습니다.',
       signature: '서명을 그리고 이번 견적에 적용하는 것은 무료입니다. PRO는 서명을 내 정보에 저장해 두고 새 견적에서도 다시 그릴 필요 없이 그대로 쓸 수 있습니다.'
     };
@@ -1766,7 +1838,7 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
     const st = $('toolStatus');
     if (st) {
       st.textContent = isPro ? 'PRO' : '무료';
-      st.title = `직접 저장 ${history.length}건 · 자동 보관 ${lastQuote ? 1 : 0}건 · 프리셋 ${presets.length}개`;
+      st.title = `직접 저장 ${history.length}건 · 자동 보관 ${lastQuote ? 1 : 0}건 · 단가표 ${presets.length}개`;
     }
     const cs = $('toolChipSaved');
     if (cs) {
@@ -1775,7 +1847,7 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
     }
     const cp = $('toolChipPreset');
     if (cp) {
-      cp.textContent = `프리셋 ${presets.length}/${isPro ? PRO_PRESET_LIMIT : FREE_PRESET_LIMIT}`;
+      cp.textContent = `단가표 ${presets.length}/${isPro ? PRO_PRESET_LIMIT : FREE_PRESET_LIMIT}`;
     }
     document.querySelectorAll('.pro-chip').forEach((el) => { el.style.display = isPro ? 'none' : ''; });
   }
@@ -1845,7 +1917,7 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
               <button type="button" class="btn btn-ghost" data-del-preset="${esc(p.id)}">삭제</button>
             </div>
           </div>`).join('')
-        : '<p class="empty-note">저장된 프리셋이 없습니다. 지금 설정한 시급·세무·수수료·수정 횟수·특약 문구를 이름을 붙여 저장해 보세요.</p>';
+        : '<p class="empty-note">저장된 단가표가 없습니다. 지금 설정한 시급·세무·수수료·수정 횟수·특약 문구를 이름을 붙여 저장해 보세요.</p>';
     }
     const pc = $('presetListCount');
     if (pc) pc.textContent = `${presets.length} / ${limit}`;
@@ -1907,7 +1979,7 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
     profile.hourlyRate = Math.max(0, num(profile.hourlyRate));
     profile.platformFee = clamp(num(profile.platformFee), 0, 25);
     profile.platformLeadCost = Math.max(0, num(profile.platformLeadCost));
-    if (profile.taxType !== 'vat_taxable' && profile.taxType !== 'vat_exempt') profile.taxType = 'free_33';
+    if (['free_33', 'vat_taxable', 'vat_exempt', 'simple_tax', 'tax_free'].indexOf(profile.taxType) === -1) profile.taxType = 'free_33';
     saveJson(PROFILE_KEY, profile);
     // 입력 폼과 미리보기도 같은 값으로 맞춘다
     applyProfileToForm();
@@ -1978,6 +2050,8 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
     if ($('quoteNoInput')) $('quoteNoInput').value = makeQuoteNumber(true);
     currentMode = snapshot.mode === 'target' ? 'target' : 'rate';
     applyMode(currentMode);
+    // 불러온 견적의 특약은 그때 쓴 문서 그대로 둔다 (수정 횟수 연동으로 덮어쓰지 않는다)
+    scopeNotesDirty = true;
     hideModal('quotesModal');
     renderQuoteLists();
     showToast('견적을 복제했습니다. 문서번호·발행일·유효기간이 오늘 기준으로 새로 채번됐습니다.');
@@ -2028,21 +2102,21 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
       m.textContent = text;
       m.style.display = 'block';
     };
-    if (!clean) { setMsg('error', '프리셋 이름을 입력해 주세요. 예: 디자인 단가'); return false; }
+    if (!clean) { setMsg('error', '단가표 이름을 입력해 주세요. 예: 디자인 단가'); return false; }
     const limit = isPro ? PRO_PRESET_LIMIT : FREE_PRESET_LIMIT;
     if (presets.length >= limit) {
       if (!isPro) openProGate('preset');
-      else setMsg('error', `프리셋은 최대 ${PRO_PRESET_LIMIT}개까지 저장됩니다.`);
+      else setMsg('error', `단가표는 최대 ${PRO_PRESET_LIMIT}개까지 저장됩니다.`);
       return false;
     }
     if (presets.some((p) => p.name === clean)) {
-      setMsg('error', '같은 이름의 프리셋이 이미 있습니다. 다른 이름을 써 주세요.');
+      setMsg('error', '같은 이름의 단가표가 이미 있습니다. 다른 이름을 써 주세요.');
       return false;
     }
     presets.push({ id: uid(), name: clean, savedAt: Date.now(), values: pick(readForm(), PRESET_FIELDS) });
     saveJson(PRESETS_KEY, presets);
     renderPresetList();
-    setMsg('ok', `‘${clean}’ 프리셋을 저장했습니다. 이제 어느 견적에서나 원클릭으로 적용할 수 있습니다.`);
+    setMsg('ok', `‘${clean}’ 단가표를 저장했습니다. 이제 어느 견적에서나 원클릭으로 적용할 수 있습니다.`);
     return true;
   }
 
@@ -2053,10 +2127,11 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
       const el = $(k);
       if (el) el.value = p.values[k];
     });
+    scopeNotesDirty = false; // 저장해 둔 단가표의 기본 특약은 수정 횟수를 따라간다
     saveState();
     render(readForm());
     hideModal('presetModal');
-    showToast(`‘${p.name}’ 프리셋을 적용했습니다.`);
+    showToast(`‘${p.name}’ 단가표를 적용했습니다.`);
   }
 
   function deletePreset(id) {
@@ -2065,7 +2140,7 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
     if (presets.length === before) return;
     saveJson(PRESETS_KEY, presets);
     renderPresetList();
-    showToast('프리셋을 삭제했습니다.');
+    showToast('단가표를 삭제했습니다.');
   }
 
   function exportBackup() {
@@ -2105,7 +2180,7 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
       let data = null;
       try { data = JSON.parse(String(reader.result || '')); } catch (_) { }
       if (!data || data.type !== 'quoteright-backup') {
-        setMsg('error', '견적라이트 백업 파일(JSON)이 아닙니다. 내보내기로 받은 파일을 선택해 주세요.');
+        setMsg('error', '견적라이트 백업 파일이 아닙니다. ‘백업 파일로 내보내기’로 받은 파일을 선택해 주세요.');
         return;
       }
       let addedHistory = 0;
@@ -2158,9 +2233,9 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
       }
       saveState();
       render(readForm());
-      setMsg('ok', `복원 완료 — 내 정보 반영, 히스토리 ${addedHistory}건 · 프리셋 ${addedPresets}개 추가.`);
+      setMsg('ok', `가져오기 완료 — 내 정보 반영, 히스토리 ${addedHistory}건 · 단가표 ${addedPresets}개 추가.`);
     };
-    reader.onerror = () => setMsg('error', '파일을 읽지 못했습니다. 다른 JSON 파일로 다시 시도해 주세요.');
+    reader.onerror = () => setMsg('error', '파일을 읽지 못했습니다. 다른 백업 파일로 다시 시도해 주세요.');
     reader.readAsText(file);
   }
 

@@ -248,7 +248,7 @@ a {
 }
 
 .hero-compare-note {
-  font-size: 0.72rem;
+  font-size: 0.82rem;
   font-weight: 500;
   color: var(--text-muted);
   line-height: 1.4;
@@ -294,8 +294,86 @@ a {
   letter-spacing: -0.01em;
 }
 
+/* 접히는 카드(2. 기본 정보): 기본은 닫힘, 헤더에 현재 상호명 표시 */
+.collapsible-card {
+  padding: 0;
+}
+
+.collapsible-summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 20px 22px;
+  margin: 0;
+  cursor: pointer;
+  list-style: none;
+  border-radius: var(--radius);
+  user-select: none;
+}
+
+.collapsible-summary::-webkit-details-marker {
+  display: none;
+}
+
+.collapsible-summary:hover {
+  background: #F8FAFC;
+}
+
+.collapsible-summary:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: -2px;
+}
+
+.collapsible-index {
+  flex: 0 0 auto;
+}
+
+.collapsible-value {
+  margin-left: auto;
+  max-width: 52%;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--brand-dark);
+  background: var(--brand-light);
+  border: 1px solid var(--brand-line);
+  border-radius: 999px;
+  padding: 3px 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.collapsible-value.is-empty {
+  color: var(--text-muted);
+  background: #F8FAFC;
+  border-color: var(--border);
+  font-weight: 600;
+}
+
+.collapsible-caret {
+  flex: 0 0 auto;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  transition: transform 0.18s ease;
+}
+
+.collapsible-card[open] .collapsible-summary {
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 16px;
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+
+.collapsible-card[open] .collapsible-caret {
+  transform: rotate(180deg);
+}
+
+.collapsible-body {
+  padding: 0 22px 22px;
+}
+
 .panel-subtitle {
-  font-size: 0.83rem;
+  font-size: 0.86rem;
   color: var(--text-muted);
   margin-top: -8px;
   margin-bottom: 14px;
@@ -472,7 +550,7 @@ input[type="range"] {
 }
 
 .field-hint {
-  font-size: 0.79rem;
+  font-size: 0.84rem;
   text-wrap: pretty;
   color: var(--text-muted);
   line-height: 1.5;
@@ -535,7 +613,7 @@ input[type="range"] {
   margin-top: 12px;
   padding: 10px 12px;
   border-radius: 7px;
-  font-size: 0.82rem;
+  font-size: 0.86rem;
   line-height: 1.5;
   border: 1px solid transparent;
   word-break: keep-all;
@@ -643,7 +721,7 @@ input[type="range"] {
 
 .tool-hint {
   margin-top: 11px;
-  font-size: 0.76rem;
+  font-size: 0.82rem;
   margin-bottom: 0;
 }
 
@@ -656,7 +734,7 @@ input[type="range"] {
 }
 
 .tool-chip {
-  font-size: 0.68rem;
+  font-size: 0.74rem;
   font-weight: 700;
   color: #475569;
   background: #fff;
@@ -703,7 +781,7 @@ input[type="range"] {
 }
 
 .list-count {
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--text-muted);
 }
@@ -795,7 +873,7 @@ input[type="range"] {
 }
 
 .list-note {
-  font-size: 0.75rem;
+  font-size: 0.84rem;
   color: var(--text-muted);
   line-height: 1.55;
   margin-top: 10px;
@@ -854,7 +932,7 @@ input[type="range"] {
 
 .modal-lead-sub {
   margin-top: -6px;
-  font-size: 0.78rem;
+  font-size: 0.84rem;
   color: var(--text-muted);
 }
 
@@ -898,7 +976,7 @@ input[type="range"] {
 }
 
 .logo-box-hint {
-  font-size: 0.7rem;
+  font-size: 0.82rem;
   color: var(--text-muted);
 }
 
@@ -1058,7 +1136,7 @@ input[type="range"] {
 }
 
 .logo-summary-hint {
-  font-size: 0.73rem;
+  font-size: 0.82rem;
   color: var(--text-muted);
   line-height: 1.5;
   margin-top: 6px;
@@ -1071,7 +1149,7 @@ input[type="range"] {
 
 /* PRO 로고 업로드 규격 한 줄 */
 .logo-limit-note {
-  font-size: 0.71rem;
+  font-size: 0.82rem;
   color: var(--text-muted);
   line-height: 1.5;
   margin-top: 10px;
@@ -1122,7 +1200,7 @@ input[type="range"] {
 }
 
 .backup-desc {
-  font-size: 0.77rem;
+  font-size: 0.84rem;
   color: #3F5D57;
   line-height: 1.55;
   margin: 6px 0 10px;
@@ -1213,7 +1291,7 @@ input[type="range"] {
 
 .summary-label {
   display: block;
-  font-size: 0.8rem;
+  font-size: 0.84rem;
   color: var(--text-muted);
   font-weight: 700;
   margin-bottom: 4px;
@@ -1257,7 +1335,7 @@ input[type="range"] {
   border: 1px solid var(--border);
   padding: 7px 11px;
   border-radius: 7px;
-  font-size: 0.78rem;
+  font-size: 0.82rem;
   color: var(--text-muted);
   display: flex;
   justify-content: space-between;
@@ -1267,7 +1345,7 @@ input[type="range"] {
 
 .stat-pill strong {
   color: var(--text-strong);
-  font-size: 0.84rem;
+  font-size: 0.88rem;
   text-align: right;
   white-space: nowrap;
 }
@@ -1310,20 +1388,20 @@ input[type="range"] {
 
 .diag-target {
   font-weight: 600;
-  font-size: 0.8rem;
+  font-size: 0.84rem;
   opacity: 0.9;
   white-space: nowrap;
 }
 
 .diag-body {
-  font-size: 0.83rem;
+  font-size: 0.86rem;
   line-height: 1.5;
   margin-bottom: 5px;
   word-break: keep-all;
 }
 
 .diag-diff {
-  font-size: 0.8rem;
+  font-size: 0.84rem;
   text-align: right;
 }
 
@@ -1416,7 +1494,7 @@ input[type="range"] {
 }
 
 .print-hint {
-  font-size: 0.78rem;
+  font-size: 0.82rem;
   color: var(--text-muted);
   text-align: center;
   line-height: 1.5;
@@ -1438,7 +1516,7 @@ input[type="range"] {
 }
 
 .sign-status {
-  font-size: 0.72rem;
+  font-size: 0.82rem;
   color: var(--text-muted);
   text-align: center;
   line-height: 1.5;
@@ -1537,7 +1615,7 @@ input[type="range"] {
 }
 
 .sign-pro-hint {
-  font-size: 0.74rem;
+  font-size: 0.82rem;
   color: var(--text-muted);
   line-height: 1.5;
   margin-top: 8px;
@@ -1767,7 +1845,7 @@ input[type="range"] {
 }
 
 .sheet-subdesc {
-  font-size: 0.75rem;
+  font-size: 0.82rem;
   color: var(--text-muted);
   margin-top: 3px;
   line-height: 1.45;
@@ -2058,10 +2136,48 @@ input[type="range"] {
 }
 
 .pro-hint {
-  font-size: 0.78rem;
+  font-size: 0.82rem;
   color: var(--brand-dark);
   font-weight: 700;
   line-height: 1.5;
+  word-break: keep-all;
+}
+
+/* 라이선스 모달: 구매 안내(1)와 코드 등록(2)을 나눈 단계 제목 */
+.modal-step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: var(--text-strong);
+  margin: 18px 0 8px;
+  word-break: keep-all;
+}
+
+.modal-step:first-of-type {
+  margin-top: 14px;
+}
+
+.modal-step-no {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--brand);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.modal-step-desc {
+  font-size: 0.84rem;
+  color: var(--text-muted);
+  line-height: 1.55;
+  margin-bottom: 2px;
   word-break: keep-all;
 }
 
@@ -2122,7 +2238,7 @@ input[type="range"] {
 }
 
 .pay-guide {
-  font-size: 0.77rem;
+  font-size: 0.84rem;
   color: var(--text-muted);
   line-height: 1.55;
   margin: 10px 0;
@@ -2252,6 +2368,228 @@ input[type="range"] {
   word-break: keep-all;
 }
 
+/* ---------------- 무료 vs PRO PDF 비교 ---------------- */
+.pdf-compare {
+  max-width: 860px;
+  margin: 0 auto 30px;
+}
+
+.pdf-compare-title {
+  font-size: 1.06rem;
+  font-weight: 800;
+  text-align: center;
+  letter-spacing: -0.01em;
+  margin-bottom: 6px;
+  word-break: keep-all;
+}
+
+.pdf-compare-desc {
+  font-size: 0.86rem;
+  color: var(--text-muted);
+  text-align: center;
+  line-height: 1.6;
+  margin-bottom: 18px;
+  word-break: keep-all;
+}
+
+.pdf-compare-desc strong {
+  color: var(--brand-dark);
+}
+
+.pdf-compare-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.pdf-compare-card {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
+  box-shadow: var(--shadow-card);
+}
+
+.pdf-compare-card.is-pro {
+  border-color: var(--brand-line);
+  box-shadow: 0 6px 18px rgba(14, 124, 102, 0.1);
+}
+
+.pdf-compare-label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.pdf-compare-tag {
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: #475569;
+  background: #F1F5F9;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 2px 11px;
+}
+
+.pdf-compare-card.is-pro .pdf-compare-tag {
+  color: #fff;
+  background: var(--brand);
+  border-color: var(--brand);
+}
+
+.pdf-compare-note {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  word-break: keep-all;
+}
+
+.mini-sheet {
+  position: relative;
+  background: #fff;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  padding: 12px 12px 14px;
+  font-size: 0.7rem;
+  color: var(--text-main);
+  overflow: hidden;
+  min-height: 218px;
+}
+
+.mini-sheet-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 2px solid var(--brand);
+  margin-bottom: 8px;
+}
+
+.mini-sheet-biz {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.mini-logo {
+  flex: 0 0 auto;
+  border-radius: 6px;
+}
+
+.mini-sheet-bizname {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--text-strong);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mini-sheet-meta {
+  flex: 0 0 auto;
+  font-size: 0.62rem;
+  color: var(--text-muted);
+  text-align: right;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.mini-sheet-meta strong {
+  font-size: 0.78rem;
+  color: var(--brand-dark);
+  letter-spacing: 1px;
+}
+
+.mini-sheet-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.mini-sheet-table th {
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-align: left;
+  padding: 4px 3px;
+  border-bottom: 1px solid var(--border);
+}
+
+.mini-sheet-table td {
+  font-size: 0.68rem;
+  padding: 5px 3px;
+  border-bottom: 1px solid #F1F5F9;
+  color: var(--text-main);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mini-sheet-table th:nth-child(2),
+.mini-sheet-table td:nth-child(2) {
+  width: 46px;
+  text-align: center;
+}
+
+.mini-sheet-table th:nth-child(3),
+.mini-sheet-table td:nth-child(3) {
+  width: 76px;
+  text-align: right;
+}
+
+.mini-sheet-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px solid var(--border-strong);
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.mini-sheet-total strong {
+  font-size: 0.82rem;
+  color: var(--brand-dark);
+}
+
+.mini-sheet-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 12px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--text-strong);
+}
+
+.mini-sign {
+  flex: 0 0 auto;
+}
+
+.mini-watermark {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: rotate(-22deg);
+  font-size: 1.15rem;
+  font-weight: 900;
+  letter-spacing: 1px;
+  color: rgba(14, 124, 102, 0.16);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
 .pricing-table-wrap {
   background: #fff;
   border: 1px solid var(--border-strong);
@@ -2332,7 +2670,7 @@ input[type="range"] {
 
 .price-note {
   display: block;
-  font-size: 0.74rem;
+  font-size: 0.82rem;
   font-weight: 600;
   color: var(--text-muted);
   margin-top: 3px;
@@ -2594,7 +2932,7 @@ input[type="range"] {
   }
 
   .hero-compare-note {
-    font-size: 0.68rem;
+    font-size: 0.8rem;
   }
 
   .hero-features {
@@ -2703,7 +3041,7 @@ input[type="range"] {
   }
 
   .sheet-subdesc {
-    font-size: 0.7rem;
+    font-size: 0.8rem;
   }
 
   .sheet-summary-box {
@@ -2725,6 +3063,40 @@ input[type="range"] {
     gap: 6px;
     align-items: center;
     font-size: 0.9rem;
+  }
+
+  .pdf-compare {
+    margin-bottom: 24px;
+  }
+
+  .pdf-compare-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .pdf-compare-title {
+    font-size: 1rem;
+  }
+
+  .pdf-compare-desc {
+    font-size: 0.84rem;
+    margin-bottom: 14px;
+  }
+
+  .mini-sheet {
+    min-height: 0;
+  }
+
+  .collapsible-summary {
+    padding: 17px 18px;
+  }
+
+  .collapsible-body {
+    padding: 0 18px 18px;
+  }
+
+  .collapsible-value {
+    max-width: 50%;
   }
 
   .pricing-section,
@@ -2783,7 +3155,7 @@ input[type="range"] {
   }
 
   .price-note {
-    font-size: 0.68rem;
+    font-size: 0.8rem;
   }
 
   .price-badge {
@@ -2872,7 +3244,7 @@ input[type="range"] {
   }
 
   .tool-chip {
-    font-size: 0.64rem;
+    font-size: 0.7rem;
     padding: 2px 7px;
   }
 
@@ -2915,7 +3287,7 @@ input[type="range"] {
   }
 
   .logo-limit-note {
-    font-size: 0.68rem;
+    font-size: 0.78rem;
   }
 
   .sign-pad {
