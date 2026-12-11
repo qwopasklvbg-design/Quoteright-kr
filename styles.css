@@ -1459,9 +1459,10 @@ input[type="range"] {
 
 .diag-header {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 8px;
+  gap: 4px 8px;
   font-weight: 700;
   margin-bottom: 5px;
   font-size: 0.86rem;
@@ -1471,7 +1472,8 @@ input[type="range"] {
   font-weight: 600;
   font-size: 0.84rem;
   opacity: 0.9;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .diag-body {
@@ -2939,6 +2941,140 @@ input[type="range"] {
 }
 
 /* ---------------- 반응형 ---------------- */
+/* ---------------- 고객 예산 부가세 토글 (일반과세자 전용) ---------------- */
+.budget-vat-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.budget-vat-label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.budget-vat-toggle {
+  display: inline-flex;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  overflow: hidden;
+  background: #fff;
+}
+
+.budget-vat-btn {
+  border: 0;
+  background: transparent;
+  padding: 6px 12px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-family: inherit;
+  line-height: 1.2;
+}
+
+.budget-vat-btn + .budget-vat-btn {
+  border-left: 1px solid var(--border-strong);
+}
+
+.budget-vat-btn.is-active {
+  background: var(--brand);
+  color: #fff;
+}
+
+.budget-vat-note {
+  margin-top: 6px;
+}
+
+.diag-vat {
+  display: inline-block;
+  font-weight: 600;
+  opacity: 0.85;
+  font-size: 0.8rem;
+}
+
+/* ---------------- 저장한 견적 목록 보조 줄 ---------------- */
+.history-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin-bottom: 8px;
+}
+
+.history-total {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.history-toolbar .btn {
+  white-space: nowrap;
+}
+
+.quote-row.is-editing {
+  border-color: var(--brand);
+  background: #F4FBF9;
+  box-shadow: inset 3px 0 0 var(--brand);
+}
+
+.quote-row-editing {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--brand-light, #E7F5F1);
+  color: var(--brand-dark);
+  font-size: 0.68rem;
+  font-weight: 800;
+  vertical-align: middle;
+}
+
+.list-note.is-warn {
+  color: #B45309;
+  font-weight: 700;
+}
+
+/* ---------------- 환불 규정 문구 ---------------- */
+.refund-note {
+  margin-top: 10px;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  line-height: 1.6;
+  text-align: center;
+  word-break: keep-all;
+}
+
+.refund-note strong {
+  color: var(--text-strong);
+  margin-right: 4px;
+}
+
+/* ---------------- 인쇄 전 누락 확인 ---------------- */
+.print-check-list {
+  margin: 10px 0 14px;
+  padding: 12px 14px 12px 30px;
+  border: 1px solid #F3C1C1;
+  border-radius: 8px;
+  background: var(--danger-light, #FDF2F2);
+  font-size: 0.86rem;
+  line-height: 1.6;
+  color: var(--text-strong);
+  list-style: disc;
+}
+
+.print-check-list li + li {
+  margin-top: 4px;
+}
+
+.print-check-list:empty {
+  display: none;
+}
+
 @media (max-width: 1100px) {
   .workspace-grid {
     grid-template-columns: 400px minmax(0, 1fr);

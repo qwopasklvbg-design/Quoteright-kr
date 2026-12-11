@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>견적라이트 (QuoteRight) — 1인 프리랜서 외주 견적·실수령 역산기</title>
   <meta name="description" content="외주 맡고 후회하지 마세요. 비사업자 3.3% 원천징수와 일반과세자 부가세 10%를 구분해 역산하고, 플랫폼 수수료와 추가 수정까지 반영한 적정 견적서를 60초 만에 카톡과 PDF로 만듭니다.">
-  <link rel="stylesheet" href="styles.css?v=20261211g">
+  <link rel="stylesheet" href="styles.css?v=20261211h">
 </head>
 <body>
   <!-- 헤더 / 내비 -->
@@ -21,7 +21,7 @@
         <a href="#preview">견적서 미리보기</a>
         <a href="#pricing">요금제</a>
         <a href="#faq">FAQ</a>
-        <button id="unlockProBtn" class="btn btn-outline btn-sm">⚡ 워터마크 제거 (PRO)</button>
+        <button id="unlockProBtn" class="btn btn-outline btn-sm">⚡ PRO 업그레이드</button>
       </nav>
     </div>
   </header>
@@ -82,7 +82,7 @@
           <p class="field-hint tool-hint">내 정보와 단가표는 이 기기에만 저장됩니다.</p>
           <div class="tool-chips">
             <span class="tool-chip is-plan" id="toolStatus">무료</span>
-            <span class="tool-chip" id="toolChipSaved">저장 0/1</span>
+            <span class="tool-chip" id="toolChipSaved">저장 0/4</span>
             <span class="tool-chip" id="toolChipPreset">단가표 0/1</span>
           </div>
         </div>
@@ -301,6 +301,16 @@
           <div class="form-group">
             <label for="plannedBudget">클라이언트가 제시한 금액 (원)</label>
             <input type="number" id="plannedBudget" min="0" step="50000" placeholder="0">
+            <!-- 일반과세자에서만: 제시 금액이 부가세 포함인지 별도인지 (기본: 포함 = 기존 동작) -->
+            <div class="budget-vat-row" id="budgetVatRow" hidden>
+              <span class="budget-vat-label">제시 금액 기준</span>
+              <div class="budget-vat-toggle" role="group" aria-label="제시 금액 부가세 포함 여부">
+                <button type="button" class="budget-vat-btn is-active" data-budget-vat="included" aria-pressed="true">부가세 포함</button>
+                <button type="button" class="budget-vat-btn" data-budget-vat="excluded" aria-pressed="false">부가세 별도</button>
+              </div>
+            </div>
+            <input type="hidden" id="budgetVatMode" value="included">
+            <p class="field-hint budget-vat-note" id="budgetVatNote" hidden></p>
           </div>
         </div>
 
@@ -355,6 +365,9 @@
               <span class="btn-icon">📄</span> PDF 저장 / 인쇄
             </button>
             <p class="print-hint">인쇄 창에서 'PDF로 저장'을 선택하세요.</p>
+            <button id="exportXlsxBtn" class="btn btn-outline btn-block">
+              <span class="btn-icon">📊</span> 이 견적 장부 (.xlsx)
+            </button>
             <div class="sign-open-row">
               <button id="signatureBtn" type="button" class="btn btn-outline btn-block sign-open-btn">
                 <span class="btn-icon">✍️</span> 발신자 서명
@@ -380,7 +393,7 @@
   <section class="pricing-section no-print" id="pricing">
     <div class="container">
       <h2 class="section-title">무료로 충분히 써보고, 워터마크만 지우세요</h2>
-      <p class="section-desc">계산·카톡 복사·견적서 작성은 모두 무료입니다. PRO는 워터마크 제거에 견적 히스토리 50건·내 단가표·백업 파일로 내보내기까지 더한 라이선스입니다. 한 번만 결제하면 추가 요금 없이 계속 쓸 수 있습니다. 월 구독이 아닙니다.</p>
+      <p class="section-desc">계산·카톡 복사·견적서 작성은 모두 무료입니다. PRO는 워터마크 제거에 <strong>견적 보관 100건(무료 4건)</strong>·<strong>단건·전체 엑셀 견적 장부(.xlsx)</strong>·<strong>내 단가표 최대 20개</strong>·백업 파일로 내보내기까지 더한 라이선스입니다. 한 번만 결제하면 추가 요금 없이 계속 쓸 수 있습니다. 월 구독이 아닙니다.</p>
 
       <!-- 무료 vs PRO PDF 출력물 비교 (같은 영상 편집 견적 조건) -->
       <div class="pdf-compare" aria-labelledby="pdfCompareTitle">
@@ -493,13 +506,18 @@
             </tr>
             <tr>
               <th scope="row">견적 저장 · 복제</th>
-              <td class="col-free">최근 1건</td>
-              <td class="col-pro"><strong>히스토리 50건</strong></td>
+              <td class="col-free">직접 저장 4건</td>
+              <td class="col-pro"><strong>100건</strong></td>
+            </tr>
+            <tr>
+              <th scope="row">엑셀 견적 장부 (.xlsx)</th>
+              <td class="col-free">이번 견적 1건</td>
+              <td class="col-pro"><strong>전체 장부 · 2시트</strong></td>
             </tr>
             <tr>
               <th scope="row">내 단가표</th>
               <td class="col-free">1개</td>
-              <td class="col-pro">여러 개·원클릭</td>
+              <td class="col-pro"><strong>최대 20개</strong></td>
             </tr>
             <tr>
               <th scope="row">백업 파일로 내보내기</th>
@@ -515,6 +533,7 @@
         </table>
       </div>
       <button id="pricingProBtn" class="btn btn-primary pricing-cta">9,900원 한 번 결제로 PRO 열기</button>
+      <p class="refund-note"><strong>환불 규정</strong> 디지털 코드 발급 전 100% 환불, 발급 후 단순 변심 환불 제한(하자 시 환불)</p>
     </div>
   </section>
 
@@ -541,7 +560,7 @@
           <summary>PRO 라이선스는 언제, 어떻게 받나요?</summary>
           <div class="faq-body">
             <p>입금 계좌(우리은행 1002-158-231418, 예금주 김진우)로 9,900원을 보낸 뒤, 입금자명과 받으실 이메일을 <strong>qwopasklvbg@gmail.com</strong>으로 보내주세요. 확인 후 <strong>QRKR-XXXX-XXXX</strong> 형식의 키를 메일로 발급해 드립니다.</p>
-            <p>받은 키를 상단 '⚡ 워터마크 제거 (PRO)' 버튼의 입력창에 넣고 등록하기를 누르면 바로 활성화됩니다. 키는 이 브라우저에 저장되며, 서버로 전송되지 않습니다.</p>
+            <p>받은 키를 상단 '⚡ PRO 업그레이드' 버튼의 입력창에 넣고 등록하기를 누르면 바로 활성화됩니다. 키는 이 브라우저에 저장되며, 서버로 전송되지 않습니다.</p>
           </div>
         </details>
         <details class="faq-item">
@@ -554,7 +573,7 @@
           <summary>내 견적 도구에 무엇이 얼마나 저장되나요?</summary>
           <div class="faq-body">
             <p>내 정보·내 단가표·저장한 견적은 서버가 아니라 <strong>이 브라우저(localStorage)</strong>에만 저장됩니다. 기기나 브라우저가 바뀌면 자동으로 옮겨지지 않습니다.</p>
-            <p><strong>자동 보관</strong>은 [새 견적]을 누를 때 직전 견적 1건을 남기는 것으로 무료도 [불러오기]에서 복제할 수 있습니다. <strong>직접 저장</strong>은 무료 1건 · PRO 50건, <strong>내 단가표</strong>는 무료 1개 · PRO 여러 개, <strong>로고 이미지와 발신자 서명</strong>은 내 정보에 저장되어 [새 견적]에서도 유지됩니다.</p>
+            <p><strong>자동 보관</strong>은 [새 견적]을 누를 때 직전 견적 1건을 남기는 것으로 무료도 [불러오기]에서 복제할 수 있습니다. <strong>직접 저장</strong>은 무료 4건 · PRO 100건이고, 같은 견적을 불러와 고쳐 저장하면 새 자리가 아니라 그 자리를 갱신합니다([복제]는 새 자리). <strong>내 단가표</strong>는 무료 1개 · PRO 최대 20개, <strong>로고 이미지와 발신자 서명</strong>은 내 정보에 저장되어 [새 견적]에서도 유지됩니다.</p>
           </div>
         </details>
         <details class="faq-item">
@@ -579,10 +598,18 @@
           </div>
         </details>
         <details class="faq-item">
+          <summary>엑셀 견적 장부(.xlsx)는 어떻게 쓰나요?</summary>
+          <div class="faq-body">
+            <p>견적서 미리보기 아래 <strong>이 견적 장부(.xlsx)</strong>를 누르면 지금 작성 중인 견적 한 건을 엑셀 파일로 받습니다. 저장 전 견적도 받을 수 있습니다.</p>
+            <p>PRO는 <strong>불러오기</strong> 목록 위의 <strong>전체 견적 장부(.xlsx)</strong>로 저장한 견적 전부를 한 파일에 받습니다. 파일 안에는 <strong>견적 목록</strong>(견적 한 건당 한 줄)과 <strong>품목 상세</strong>(품목 여러 줄) 두 시트가 있고, 견적번호·고유 ID로 이어져 있어도 합계가 두 번 더해지지 않습니다. 금액은 엑셀에서 바로 합계를 낼 수 있는 숫자, 날짜는 날짜 형식으로 들어갑니다.</p>
+            <p>받은 금액은 계약 전 견적이라 미계약 건은 입금으로 잡히지 않습니다. 그래서 이름을 매출·입금이 아니라 <strong>견적 장부</strong>·<strong>견적 합계</strong>로 표기합니다.</p>
+          </div>
+        </details>
+        <details class="faq-item">
           <summary>환불은 어떻게 되나요?</summary>
           <div class="faq-body">
             <p><strong>디지털 라이선스 코드 발급 전에는 100% 환불 가능</strong>합니다. 입금 후 키를 받기 전이라면 qwopasklvbg@gmail.com으로 요청해 주세요.</p>
-            <p>라이선스 코드가 발급된 뒤에는 복제 가능한 디지털 상품 특성상 환불이 어렵습니다. 결제 전 무료 버전으로 계산·미리보기를 충분히 확인해 주세요.</p>
+            <p>키가 발급된 뒤에는 복제 가능한 디지털 상품이라 단순 변심 환불은 제한됩니다. 다만 키가 동작하지 않는 등 상품에 하자가 있으면 환불해 드립니다. 결제 전 무료 버전으로 계산·미리보기를 충분히 확인해 주세요.</p>
           </div>
         </details>
       </div>
@@ -597,7 +624,7 @@
         <p>1인 프리랜서·크리에이터를 위한 견적·실수령 역산 도구. 모든 입력값은 내 브라우저에만 저장되고 서버로 전송되지 않습니다.</p>
       </div>
       <div class="footer-info">
-        <p><strong>환불 규정</strong> 디지털 라이선스 코드 발급 전 100% 환불 가능 (발급 후 환불 불가)</p>
+        <p><strong>환불 규정</strong> 디지털 코드 발급 전 100% 환불, 발급 후 단순 변심 환불 제한(하자 시 환불)</p>
         <p><strong>문의</strong> <a href="mailto:qwopasklvbg@gmail.com">qwopasklvbg@gmail.com</a></p>
         <p class="footer-copy">© 2026 견적라이트. All rights reserved.</p>
       </div>
@@ -615,10 +642,11 @@
         <p>프로 라이선스를 활성화하면 PDF 견적서의 워터마크 제거와 함께 견적을 여러 건 보관하고 다시 쓸 수 있습니다.</p>
         <ul class="pro-feature-list">
           <li>PDF 견적서 워터마크 영구 제거</li>
+          <li>견적 보관 최대 100건 (무료 4건) · 불러와 수정·복제·개별 삭제</li>
+          <li>단건·전체 엑셀 견적 장부(.xlsx) 내보내기 — 견적 목록·품목 상세 2시트</li>
           <li>견적서에 내 로고 이미지 업로드 (PNG·JPG·WebP)</li>
           <li>발신자 서명을 내 정보에 저장 · 새 견적에서 재사용</li>
-          <li>견적 히스토리 최대 50건 저장 · 불러와 복제 · 개별 삭제</li>
-          <li>내 단가표 여러 개 저장 · 원클릭 적용</li>
+          <li>내 단가표 최대 20개 저장 · 원클릭 적용</li>
           <li>내 정보 · 단가표 · 히스토리 백업 파일로 내보내기 / 가져오기 (기기 이동)</li>
         </ul>
         <p class="pro-limits"><strong>로고 업로드 제한</strong> PNG·JPG·WebP 파일, 가로세로 512px·100KB 이하로 자동 변환해 저장합니다. 결제 전에 미리 확인하세요.</p>
@@ -664,7 +692,7 @@
       </div>
       <div class="modal-body">
         <p class="modal-lead">불러오면 문서번호·발행일·유효기간이 <strong>오늘 기준으로 새로 채번</strong>됩니다. 상호·연락처는 현재 내 정보로 유지되고, 금액·일정만 고쳐 다시 쓸 수 있습니다.</p>
-        <p class="modal-lead modal-lead-sub">목록은 두 가지입니다. <strong>자동 보관</strong>은 [새 견적]을 누를 때 직전 견적을 무료로 1건 남기는 것이고, <strong>직접 저장</strong>은 [직접 저장] 버튼으로 보관하는 것으로 무료 1건 · PRO 50건까지입니다.</p>
+        <p class="modal-lead modal-lead-sub">목록은 두 가지입니다. <strong>자동 보관</strong>은 [새 견적]을 누를 때 직전 견적을 무료로 1건 남기는 것이고, <strong>직접 저장</strong>은 [직접 저장] 버튼으로 보관하는 것으로 무료 4건 · PRO 100건까지입니다. <strong>불러오기</strong>는 그 자리를 고치고, <strong>복제</strong>는 새 자리를 차지합니다.</p>
 
         <div class="list-section">
           <div class="list-head"><span>최근 작성 견적 (자동 보관)</span><span class="list-count" id="lastQuoteCount">자동 보관 0/1</span></div>
@@ -672,13 +700,17 @@
         </div>
 
         <div class="list-section">
-          <div class="list-head"><span>저장한 견적 (직접 저장)</span><span class="list-count" id="historyCount">직접 저장 0 / 1</span></div>
+          <div class="list-head"><span>저장한 견적 (직접 저장)</span><span class="list-count" id="historyCount">직접 저장 0 / 4</span></div>
+          <div class="history-toolbar">
+            <span class="history-total" id="historyTotal"></span>
+            <button type="button" id="exportAllXlsxBtn" class="btn btn-outline btn-xs">⬇ 전체 견적 장부(.xlsx)<span class="pro-chip">PRO</span></button>
+          </div>
           <div id="historyList" class="quote-list"></div>
-          <p class="list-note" id="historyNote">무료는 저장 1건까지 보관됩니다. PRO는 최대 50건까지 저장하고 목록에서 개별 삭제할 수 있습니다.</p>
+          <p class="list-note" id="historyNote">무료는 저장 4건까지 보관됩니다. [불러오기]는 그 자리를 고치고, [복제]는 새 자리를 차지합니다. 오래된 견적을 지우면 새로 저장할 수 있습니다.</p>
         </div>
 
         <button type="button" id="modalSaveBtn" class="btn btn-outline btn-block modal-save-btn">💾 지금 작성 중인 견적 직접 저장</button>
-        <button type="button" id="quotesProBtn" class="btn btn-primary btn-block">⚡ PRO 히스토리 50건 잠금 해제 (9,900원)</button>
+        <button type="button" id="quotesProBtn" class="btn btn-primary btn-block">⚡ PRO로 견적 100건 저장 (9,900원)</button>
       </div>
     </div>
   </div>
@@ -849,8 +881,9 @@
       <div class="modal-body">
         <p id="proGateDesc"></p>
         <ul class="pro-feature-list">
-          <li>견적 히스토리 최대 50건 저장 · 복제 · 개별 삭제</li>
-          <li>내 단가표 여러 개 저장 · 원클릭 적용</li>
+          <li>견적 보관 최대 100건 저장 · 복제 · 개별 삭제</li>
+          <li>단건·전체 엑셀 견적 장부(.xlsx) — 견적 목록·품목 상세 2시트</li>
+          <li>내 단가표 최대 20개 저장 · 원클릭 적용</li>
           <li>견적서에 내 로고 이미지 업로드 (PNG·JPG·WebP · 512px·100KB 이하 자동 변환)</li>
           <li>발신자 서명을 내 정보에 저장 · 새 견적에서 재사용</li>
           <li>내 정보 · 단가표 · 히스토리 백업 파일로 내보내기 / 가져오기</li>
@@ -862,9 +895,26 @@
     </div>
   </div>
 
+  <!-- PDF 발행 전 누락 확인 모달 -->
+  <div id="printCheckModal" class="modal-overlay no-print" style="display:none;">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>📄 인쇄 전에 확인해 주세요</h3>
+        <button type="button" class="modal-close-btn" data-close-modal="printCheckModal" aria-label="닫기">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-lead">견적서에 아래 항목이 비어 있습니다. 그대로 인쇄하면 빈칸으로 나갑니다.</p>
+        <ul id="printCheckList" class="print-check-list"></ul>
+        <button type="button" id="printCheckFillBtn" class="btn btn-primary btn-block">누락 항목 채우기</button>
+        <button type="button" id="printAnywayBtn" class="btn btn-outline btn-block">이대로 인쇄</button>
+        <p class="list-note">계산과 미리보기는 지금처럼 자유롭게 쓰실 수 있습니다. 확인은 인쇄 직전에만 합니다.</p>
+      </div>
+    </div>
+  </div>
+
   <!-- 토스트 -->
   <div id="toast" class="toast no-print" role="status" aria-live="polite"></div>
 
-  <script src="app.js?v=20261211g"></script>
+  <script src="app.js?v=20261211h"></script>
 </body>
 </html>

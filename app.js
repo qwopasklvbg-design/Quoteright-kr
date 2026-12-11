@@ -11,13 +11,14 @@
   const LAST_KEY = 'quoteright_kr.last.v1';      // [새 견적] 직전 자동 보관 1건
   const HISTORY_KEY = 'quoteright_kr.history.v1'; // 저장한 견적 목록
   const PRESETS_KEY = 'quoteright_kr.presets.v1'; // 맞춤 단가 프리셋
+  const ASSETS_KEY = 'quoteright_kr.assets.v1';   // 견적이 참조하는 이미지(서명) 1벌 저장소
   const LICENSE_KEY = 'quoteright_kr.license';
   const QUOTENO_KEY = 'quoteright_kr.quoteno';
   const MIN_WAGE_2026 = 10320; // 2026년 최저시급 (원, 고용노동부 고시 10,320원)
 
   // 무료/PRO 보관 한도
-  const FREE_HISTORY_LIMIT = 1;
-  const PRO_HISTORY_LIMIT = 50;
+  const FREE_HISTORY_LIMIT = 4;
+  const PRO_HISTORY_LIMIT = 100;
   const FREE_PRESET_LIMIT = 1;
   const PRO_PRESET_LIMIT = 20;
 
@@ -53,7 +54,7 @@
     'quoteNoInput', 'validDays',
     'hours', 'hourlyRate', 'revisions', 'revHours', 'directCost',
     'targetNet', 'targetHours',
-    'taxType', 'platformFee', 'platformLeadCost', 'plannedBudget', 'scopeNotes'
+    'taxType', 'platformFee', 'platformLeadCost', 'plannedBudget', 'budgetVatMode', 'scopeNotes'
   ];
 
   // 견적서 상호 로고 설정 (견적별이 아니라 내 정보에 저장)
@@ -70,11 +71,11 @@
   // 견적을 불러올 때도 현재 내 정보로 유지할 신원 항목
   const IDENTITY_FIELDS = ['bizName', 'bizPhone', 'bizEmail', 'bizBank'];
   // 일감·고객 정보 = [새 견적]에서 비우는 항목
-  const JOB_FIELDS = ['clientName', 'clientContactName', 'clientPhone', 'jobTitle', 'hours', 'revisions', 'revHours', 'directCost', 'targetNet', 'targetHours', 'plannedBudget'];
+  const JOB_FIELDS = ['clientName', 'clientContactName', 'clientPhone', 'jobTitle', 'hours', 'revisions', 'revHours', 'directCost', 'targetNet', 'targetHours', 'plannedBudget', 'budgetVatMode'];
   const JOB_RESET = {
     clientName: '', clientContactName: '', clientPhone: '', jobTitle: '',
     hours: '', revisions: '', revHours: '', directCost: '',
-    targetNet: '', targetHours: '', plannedBudget: ''
+    targetNet: '', targetHours: '', plannedBudget: '', budgetVatMode: 'included'
   };
   // 맞춤 단가 프리셋에 담는 항목
   const PRESET_FIELDS = ['hourlyRate', 'taxType', 'platformFee', 'platformLeadCost', 'revisions', 'revHours', 'scopeNotes'];
@@ -101,6 +102,7 @@
     platformFee: 10,    // 0, 10, 13, 21.7, 25 (%)
     platformLeadCost: 0, // 숨고캐시 등 건당 발송비 (원)
     plannedBudget: 700000,
+    budgetVatMode: 'included', // 일반과세자 제시 예산: included(부가세 포함) | excluded(부가세 별도)
     scopeNotes: '작업 착수 시 착수금 50%, 최종 완료 시 잔금 50% 지급 기준입니다. 기본 수정 2회 포함, 추가 수정은 시급 기준 별도 청구됩니다.',
     logoType: 'text',   // text(상호명만) | upload(PRO 이미지)
     logoImage: '',
@@ -257,8 +259,10 @@
   let targetNetTouched = false;   // 목표 실수령액을 사용자가 직접 입력했는지
   let profile = {};      // 내 고정 정보
   let lastQuote = null;  // [새 견적] 직전에 자동 보관한 최근 1건
-  let history = [];      // 저장한 견적 (무료 1 / PRO 50)
+  let history = [];      // 저장한 견적 (무료 4 / PRO 100)
   let presets = [];      // 맞춤 단가 프리셋 (무료 1 / PRO 20)
+  let historyAssets = {}; // 견적이 참조하는 이미지(서명) 1벌 저장소 — 100건을 저장해도 같은 서명은 한 번만
+  let editingHistoryId = null; // 지금 목록에서 불러와 고치고 있는 저장 견적 id (있으면 저장은 그 자리를 갱신)
 
   function loadJson(key, fallback) {
     try {
@@ -529,34 +533,48 @@
   }
 
   /* ------------------------- Underpricing 진단 ------------------------- */
-  function analyze(c, plannedRaw) {
+  function analyze(c, plannedRaw, vatMode) {
     // 예산을 비우면(빈 문자열) 손해·마진 진단을 아예 띄우지 않는다
     const raw = String(plannedRaw === null || plannedRaw === undefined ? '' : plannedRaw).trim();
     const planned = clamp(num(raw), 0, 999999999);
     if (!raw || !(planned > 0)) return null;
 
+    // 일반과세자에서만 '부가세 별도'가 의미를 가진다. 다른 세무 유형에서는 부가세 포함으로 본다.
+    const vatExcluded = c.taxType === 'vat_taxable' && vatMode === 'excluded';
+
     // 만약 클라이언트가 제시한 금액(planned)으로 수락했을 때:
     const feeRatio = 1 - (c.platformFee / 100);
     let plannedNet = 0;
+    let plannedSupply = planned;  // 제시 금액의 공급가액
+    let plannedTotal = planned;   // 제시 금액의 부가세 포함 합계
     if (c.taxType === 'free_33') {
       const plannedPayout = planned * feeRatio;
       const plannedWithheld = Math.round(plannedPayout * 0.033);
       plannedNet = Math.round(plannedPayout - plannedWithheld - c.directCost - c.platformLeadCost);
     } else if (c.taxType === 'vat_taxable') {
-      // 클라이언트가 부른 금액이 VAT 포함인지 별도인지에 따라 다르지만 보통 합계 제시
-      const supply = Math.round(planned / 1.1);
-      plannedNet = Math.round(supply * feeRatio - c.directCost - c.platformLeadCost);
+      // 부가세 포함: 제시 금액이 합계 → 공급가액은 ÷1.1 / 부가세 별도: 제시 금액이 공급가액 → 합계는 ×1.1
+      if (vatExcluded) {
+        plannedSupply = planned;
+        plannedTotal = Math.round(planned * 1.1);
+      } else {
+        plannedSupply = Math.round(planned / 1.1);
+        plannedTotal = planned;
+      }
+      plannedNet = Math.round(plannedSupply * feeRatio - c.directCost - c.platformLeadCost);
     } else {
       plannedNet = Math.round(planned * feeRatio - c.directCost - c.platformLeadCost);
     }
 
     const plannedHourly = c.totalHours > 0 ? Math.round(plannedNet / c.totalHours) : 0;
-    const gap = c.clientQuote - planned;
+    const gap = c.clientQuote - plannedTotal; // 적정 견적가(부가세 포함 합계)와 같은 기준으로 비교
 
     if (plannedHourly < MIN_WAGE_2026) {
       return {
         level: 'loss',
         planned,
+        plannedSupply,
+        plannedTotal,
+        vatExcluded,
         plannedHourly,
         gap,
         minWageGap: MIN_WAGE_2026 - plannedHourly,
@@ -567,25 +585,33 @@
       return {
         level: 'low',
         planned,
+        plannedSupply,
+        plannedTotal,
+        vatExcluded,
         plannedHourly,
         gap,
-        msg: `적정 견적가보다 ${won(gap)} 낮습니다. 수수료와 세금을 빼면 시급은 ${won(plannedHourly)}입니다.`
+        msg: `적정 견적가보다 ${won(gap)} 낮습니다. 수수료와 세금을 빼면 시급은\u00A0${won(plannedHourly)}입니다.`
       };
     }
     return {
       level: 'good',
       planned,
+      plannedSupply,
+      plannedTotal,
+      vatExcluded,
       plannedHourly,
       gap,
-      gain: planned - c.clientQuote,
-      msg: `충분한 마진입니다! 총 ${hrs(c.totalHours)}시간 기준 실수령 시급은 ${won(plannedHourly)}입니다.`
+      gain: plannedTotal - c.clientQuote,
+      msg: `충분한 마진입니다! 총 ${hrs(c.totalHours)}시간 기준 실수령 시급은\u00A0${won(plannedHourly)}입니다.`
     };
   }
 
   /* ------------------------- UI 렌더링 ------------------------- */
   function render(s) {
     const c = compute(s);
-    const diag = analyze(c, s.plannedBudget);
+    const vatMode = s.budgetVatMode === 'excluded' ? 'excluded' : 'included';
+    const diag = analyze(c, s.plannedBudget, vatMode);
+    renderBudgetVatToggle(c, vatMode);
 
     // 접힌 ‘2. 기본 정보’ 헤더에 현재 상호명을 보여 준다
     const bizChip = $('bizNameChip');
@@ -642,7 +668,7 @@
         diagBox.innerHTML = `
           <div class="diag-header">
             <span class="diag-badge">${diag.level === 'loss' ? '🚨 손해 경고' : (diag.level === 'low' ? '⚠️ 마진 부족' : '✅ 적정 마진')}</span>
-            <span class="diag-target">고객 제시: ${won(diag.planned)}</span>
+            <span class="diag-target">고객 제시: <span class="amt">${won(diag.planned)}</span>${diag.vatExcluded ? ` <span class="diag-vat">+ 부가세 10% = <span class="amt">${won(diag.plannedTotal)}</span></span>` : ''}</span>
           </div>
           <p class="diag-body">${nowrapAmounts(esc(diag.msg))}</p>
           ${c.clientQuote > 0 ? `<div class="diag-diff">적정 견적가 대비 <strong>${gapText}</strong></div>` : ''}
@@ -658,6 +684,26 @@
     renderPreviewSheet(s, c);
     refreshSignatureUi();
     renderScopeConflict();
+  }
+
+  // 일반과세자에서만 '부가세 포함 / 부가세 별도' 선택을 보여 준다 (간이·면세에서는 숨김)
+  function renderBudgetVatToggle(c, vatMode) {
+    const row = $('budgetVatRow');
+    if (!row) return;
+    const show = c.taxType === 'vat_taxable';
+    row.hidden = !show;
+    document.querySelectorAll('[data-budget-vat]').forEach((btn) => {
+      const on = btn.getAttribute('data-budget-vat') === vatMode;
+      btn.classList.toggle('is-active', on);
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    const note = $('budgetVatNote');
+    if (note) {
+      note.hidden = !show;
+      note.textContent = vatMode === 'excluded'
+        ? '제시 금액을 공급가액으로 보고, 부가세 10%를 더한 합계로 적정가와 비교합니다.'
+        : '제시 금액을 부가세 포함 합계로 보고, 공급가액(÷1.1)으로 실수령을 계산합니다.';
+    }
   }
 
   function renderPreviewSheet(s, c) {
@@ -687,77 +733,19 @@
     // 견적서 항목 금액은 실제 청구 금액(공급가액)과 합이 맞도록 표시한다.
     // 단가·직접 경비 모두 같은 역산 배율(수수료·원천징수)을 적용하므로 ‘내 시급 ÷ 배율’로 독립 검산된다.
     // 생기는 몇 원의 반올림 차이는 마지막 인건비 행이 흡수한다.
-    const grossFactor = c.targetNet > 0 ? c.supplyValue / c.targetNet : 1;
-    const costInput = c.directCost + c.platformLeadCost;
-    const hasCostRow = costInput > 0;
-    const costAmount = hasCostRow ? Math.round(costInput * grossFactor) : 0;
-    const unitRate = c.totalHours > 0 ? Math.round((c.baseLabor * grossFactor) / c.totalHours) : 0;
+    const b = quoteBreakdown(c);
+    const items = quoteLineItems(s, c, b);
 
-    const hoursShown = c.mode === 'rate' ? c.hours : c.totalHours;
-    const revHoursShown = c.mode === 'rate' ? c.revisionTotalHours : 0;
-    let amountBasic = unitRate * hoursShown;
-    let amountRev = unitRate * revHoursShown;
-    const amountCost = costAmount;
-    const restGap = c.supplyValue - amountBasic - amountRev - amountCost;
-    if (restGap !== 0) {
-      if (revHoursShown > 0) amountRev += restGap;
-      else amountBasic += restGap;
-    }
-
-    const lines = [];
-    if (c.totalHours > 0) {
-      if (c.mode === 'rate') {
-        lines.push(`
+    const lines = items.map((it) => `
           <tr>
             <td>
-              <strong>기본 작업 및 기획</strong>
-              <div class="sheet-subdesc">${esc(title)} 본작업 수행</div>
+              <strong>${esc(it.name)}</strong>
+              <div class="sheet-subdesc">${esc(it.desc)}</div>
             </td>
-            <td class="cell-center">${hrs(c.hours)}시간</td>
-            <td class="cell-right col-price">${won(unitRate)}</td>
-            <td class="cell-right"><strong>${won(amountBasic)}</strong></td>
+            <td class="cell-center">${esc(it.qtyText)}</td>
+            <td class="cell-right col-price">${won(it.unitPrice)}</td>
+            <td class="cell-right"><strong>${won(it.amount)}</strong></td>
           </tr>`);
-        if (c.revisions > 0) {
-          lines.push(`
-          <tr>
-            <td>
-              <strong>피드백 및 수정 작업</strong>
-              <div class="sheet-subdesc">기본 포함 · 보완 수정 ${c.revisions}회</div>
-            </td>
-            <td class="cell-center">${hrs(c.revisionTotalHours)}시간</td>
-            <td class="cell-right col-price">${won(unitRate)}</td>
-            <td class="cell-right"><strong>${won(amountRev)}</strong></td>
-          </tr>`);
-        }
-      } else {
-        lines.push(`
-          <tr>
-            <td>
-              <strong>프로젝트 작업비</strong>
-              <div class="sheet-subdesc">기획·작업·검수까지 포함한 일괄 견적</div>
-            </td>
-            <td class="cell-center">1식</td>
-            <td class="cell-right col-price">${won(amountBasic)}</td>
-            <td class="cell-right"><strong>${won(amountBasic)}</strong></td>
-          </tr>`);
-      }
-    }
-
-    if (amountCost !== 0) {
-      const costParts = [];
-      if (c.directCost > 0) costParts.push('라이선스·스톡·출장 실비');
-      if (c.platformLeadCost > 0) costParts.push('견적 발송 실비');
-      lines.push(`
-          <tr>
-            <td>
-              <strong>직접 경비</strong>
-              <div class="sheet-subdesc">${esc(costParts.join(' · ') || '제반 실비')} (수수료·세금 포함)</div>
-            </td>
-            <td class="cell-center">1건</td>
-            <td class="cell-right col-price">${won(amountCost)}</td>
-            <td class="cell-right"><strong>${won(amountCost)}</strong></td>
-          </tr>`);
-    }
 
     if (!lines.length) {
       lines.push('<tr><td colspan="4" class="cell-center sheet-empty">금액과 일정을 입력하면 이곳에 항목별 내역이 자동으로 표시됩니다.</td></tr>');
@@ -835,7 +823,72 @@
     `;
 
     bindSheetLogoFallback();
-    renderSheetCalcNote(c, { unitRate, costInput, costAmount, grossFactor });
+    renderSheetCalcNote(c, b);
+  }
+
+  // 견적서 품목 줄과 금액을 한 곳에서 계산해 화면과 엑셀 장부가 같은 숫자를 쓰게 한다.
+  function quoteBreakdown(c) {
+    const grossFactor = c.targetNet > 0 ? c.supplyValue / c.targetNet : 1;
+    const costInput = c.directCost + c.platformLeadCost;
+    const hasCostRow = costInput > 0;
+    const costAmount = hasCostRow ? Math.round(costInput * grossFactor) : 0;
+    const unitRate = c.totalHours > 0 ? Math.round((c.baseLabor * grossFactor) / c.totalHours) : 0;
+
+    const hoursShown = c.mode === 'rate' ? c.hours : c.totalHours;
+    const revHoursShown = c.mode === 'rate' ? c.revisionTotalHours : 0;
+    let amountBasic = unitRate * hoursShown;
+    let amountRev = unitRate * revHoursShown;
+    const amountCost = costAmount;
+    const restGap = c.supplyValue - amountBasic - amountRev - amountCost;
+    if (restGap !== 0) {
+      if (revHoursShown > 0) amountRev += restGap;
+      else amountBasic += restGap;
+    }
+    return { grossFactor, costInput, hasCostRow, costAmount, unitRate, hoursShown, revHoursShown, amountBasic, amountRev, amountCost };
+  }
+
+  // 품목 줄 목록 (화면 표·단건 엑셀·전체 엑셀 품목 상세가 공유)
+  function quoteLineItems(s, c, b) {
+    const items = [];
+    const title = (s.jobTitle || '').trim() || '프로젝트 작업명';
+    if (c.totalHours > 0) {
+      if (c.mode === 'rate') {
+        items.push({
+          name: '기본 작업 및 기획',
+          desc: `${title} 본작업 수행`,
+          qty: c.hours, qtyText: `${hrs(c.hours)}시간`, unit: '시간',
+          unitPrice: b.unitRate, amount: b.amountBasic
+        });
+        if (c.revisions > 0) {
+          items.push({
+            name: '피드백 및 수정 작업',
+            desc: `기본 포함 · 보완 수정 ${c.revisions}회`,
+            qty: c.revisionTotalHours, qtyText: `${hrs(c.revisionTotalHours)}시간`, unit: '시간',
+            unitPrice: b.unitRate, amount: b.amountRev
+          });
+        }
+      } else {
+        items.push({
+          name: '프로젝트 작업비',
+          desc: '기획·작업·검수까지 포함한 일괄 견적',
+          qty: 1, qtyText: '1식', unit: '식',
+          unitPrice: b.amountBasic, amount: b.amountBasic
+        });
+      }
+    }
+
+    if (b.amountCost !== 0) {
+      const costParts = [];
+      if (c.directCost > 0) costParts.push('라이선스·스톡·출장 실비');
+      if (c.platformLeadCost > 0) costParts.push('견적 발송 실비');
+      items.push({
+        name: '직접 경비',
+        desc: `${costParts.join(' · ') || '제반 실비'} (수수료·세금 포함)`,
+        qty: 1, qtyText: '1건', unit: '건',
+        unitPrice: b.amountCost, amount: b.amountCost
+      });
+    }
+    return items;
   }
 
   // 견적서 단가가 왜 내 시급보다 높게 보이는지(세금·수수료 역산) 화면에서만 설명한다. 인쇄물에는 들어가지 않는다.
@@ -1414,6 +1467,77 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
     else showToast('복사에 실패했습니다. 견적서 시트의 내용을 직접 선택해 주세요.');
   }
 
+  /* ------------------------- PDF 발행 전 누락 확인 ------------------------- */
+  // 계산·미리보기는 자유롭게 두고, 인쇄 직전에만 실제 필드(발신자 상호·고객사명·청구 금액)를 확인한다.
+  function printMissingFields(s) {
+    const c = compute(s);
+    const missing = [];
+    if (!String(s.bizName || '').trim()) missing.push({ id: 'bizName', label: '발신자 상호 / 성명이 비어 있습니다.' });
+    if (!String(s.clientName || '').trim()) missing.push({ id: 'clientName', label: '고객사(클라이언트)명이 비어 있습니다.' });
+    if (!(c.clientQuote > 0)) {
+      missing.push({
+        id: c.mode === 'target' ? 'targetNet' : 'hours',
+        label: '청구 금액이 0원입니다. 시간·시급 또는 목표 실수령액을 입력해 주세요.'
+      });
+    }
+    return missing;
+  }
+
+  function requestPrint() {
+    const s = readForm();
+    const missing = printMissingFields(s);
+    if (missing.length) {
+      renderPrintCheck(missing);
+      showModal('printCheckModal');
+      return;
+    }
+    doPrint(s);
+  }
+
+  function renderPrintCheck(missing) {
+    const list = $('printCheckList');
+    if (list) list.innerHTML = missing.map((m) => `<li>${esc(m.label)}</li>`).join('');
+    const first = missing[0] || {};
+    const fillBtn = $('printCheckFillBtn');
+    if (fillBtn) {
+      fillBtn.onclick = () => {
+        hideModal('printCheckModal');
+        const card = $('basicInfoCard');
+        if ((first.id === 'bizName' || first.id === 'clientName') && card && 'open' in card) card.open = true;
+        const el = $(first.id);
+        if (!el) return;
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        setTimeout(() => { try { el.focus({ preventScroll: true }); } catch (_) { el.focus(); } }, 250);
+      };
+    }
+  }
+
+  function doPrint(s) {
+    const prevTitle = document.title;
+    const docNo = (s.quoteNoInput || '').trim() || 'QR';
+    const client = (s.clientName || '').trim() || '고객사';
+    const newTitle = safeFileName(`${docNo}_${client}_견적서`) || '견적서';
+
+    // 인쇄 창이 문서 제목을 파일명으로 쓰므로, 인쇄 직전에 제목을 바꾸고 인쇄가 끝난 뒤 되돌린다.
+    const restore = () => {
+      document.title = prevTitle;
+      window.removeEventListener('afterprint', onAfterPrint);
+      window.removeEventListener('pointerdown', restore);
+      window.removeEventListener('keydown', restore);
+    };
+    const onAfterPrint = () => setTimeout(restore, 3000);
+    window.addEventListener('afterprint', onAfterPrint);
+    // 인쇄 직후 다음 조작이 시작되면 바로 원래 제목으로 돌린다.
+    document.title = newTitle;
+    window.print();
+    setTimeout(() => {
+      window.addEventListener('pointerdown', restore, { once: true });
+      window.addEventListener('keydown', restore, { once: true });
+    }, 1200);
+    // afterprint 를 지원하지 않는 브라우저를 위한 안전장치
+    setTimeout(restore, 20000);
+  }
+
   /* ------------------------- 모드 탭 ------------------------- */
   // 수정 횟수 × 수정 시간 = 수정 작업에 들어가는 시간
   function revisionBlockHours() {
@@ -1544,6 +1668,25 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
     presets = loadJson(PRESETS_KEY, []);
     if (!Array.isArray(presets)) presets = [];
     presets = presets.filter((p) => p && p.values && p.id).slice(0, PRO_PRESET_LIMIT);
+    historyAssets = loadJson(ASSETS_KEY, {});
+    if (!historyAssets || typeof historyAssets !== 'object' || Array.isArray(historyAssets)) historyAssets = {};
+    editingHistoryId = null;
+
+    // 예전에 견적마다 통째로 저장해 둔 서명을 공용 저장소로 옮긴다 (용량절약·한 번만)
+    let migrated = false;
+    const migrateSignature = (item) => {
+      if (item && item.state && item.state.signature && !item.sigKey) {
+        const key = assetKeyFor(item.state.signature);
+        if (key) { item.sigKey = key; item.state.signature = ''; migrated = true; }
+      }
+    };
+    history.forEach(migrateSignature);
+    migrateSignature(lastQuote);
+    if (migrated) {
+      saveJson(HISTORY_KEY, history);
+      if (lastQuote) saveJson(LAST_KEY, lastQuote);
+    }
+    pruneAssets();
 
     FIELDS.forEach((k) => {
       const el = $(k);
@@ -1648,37 +1791,18 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
       copyBtn.addEventListener('click', () => copyKakaoText(readForm()));
     }
 
-    // PDF 저장 / 인쇄 버튼 — 파일명이 자동으로 잡히도록 인쇄 직전 제목을 바꾼다
+    // PDF 저장 / 인쇄 버튼 — 누락 확인을 거친 뒤, 파일명이 자동으로 잡히도록 인쇄 직전 제목을 바꾼다
     const printBtn = $('printPdfBtn');
     if (printBtn) {
-      printBtn.addEventListener('click', () => {
-        const s = readForm();
-        const prevTitle = document.title;
-        const docNo = (s.quoteNoInput || '').trim() || 'QR';
-        const client = (s.clientName || '').trim() || '고객사';
-        const newTitle = safeFileName(`${docNo}_${client}_견적서`) || '견적서';
-
-        // 인쇄 창이 문서 제목을 파일명으로 쓰므로, 인쇄 직전에 제목을 바꾸고 인쇄가 끝난 뒤 되돌린다.
-        const restore = () => {
-          document.title = prevTitle;
-          window.removeEventListener('afterprint', onAfterPrint);
-          window.removeEventListener('pointerdown', restore);
-          window.removeEventListener('keydown', restore);
-        };
-        const onAfterPrint = () => setTimeout(restore, 3000);
-        window.addEventListener('afterprint', onAfterPrint);
-        // 인쇄 직후 다음 조작이 시작되면 바로 원래 제목으로 돌린다.
-        document.title = newTitle;
-        window.print();
-        setTimeout(() => {
-          window.addEventListener('pointerdown', restore, { once: true });
-          window.addEventListener('keydown', restore, { once: true });
-        }, 1200);
-        // afterprint 를 지원하지 않는 브라우저를 위한 안전장치
-        setTimeout(restore, 20000);
+      printBtn.addEventListener('click', requestPrint);
+    }
+    const printAnywayBtn = $('printAnywayBtn');
+    if (printAnywayBtn) {
+      printAnywayBtn.addEventListener('click', () => {
+        hideModal('printCheckModal');
+        doPrint(readForm());
       });
     }
-
     // 프로 언락 모달
     const unlockBtn = $('unlockProBtn');
     const pricingBtn = $('pricingProBtn');
@@ -1778,6 +1902,8 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
     on('savedQuotesBtn', 'click', openQuotesModal);
     on('presetsBtn', 'click', openPresetModal);
     on('myInfoBtn', 'click', openInfoModal);
+    on('exportXlsxBtn', 'click', exportCurrentQuoteXlsx);
+    on('exportAllXlsxBtn', 'click', exportAllQuotesXlsx);
 
     // 내 정보 모달: 직접 입력해 저장 (profile.v1 + 입력 폼 동기화)
     on('infoSaveBtn', 'click', (e) => { e.preventDefault(); saveInfoForm(); });
@@ -1817,6 +1943,19 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
     });
     on('modalSaveBtn', 'click', () => { saveQuoteToHistory(); renderQuoteLists(); });
 
+    // 고객 제시 예산: 부가세 포함 / 부가세 별도 토글 (일반과세자에서만 보임)
+    document.querySelectorAll('[data-budget-vat]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mode = btn.getAttribute('data-budget-vat') === 'excluded' ? 'excluded' : 'included';
+        const field = $('budgetVatMode');
+        if (field && field.value !== mode) {
+          field.value = mode;
+          saveState();
+          render(readForm());
+        }
+      });
+    });
+
     // 발신자 서명 모달 (캔버스 패드)
     bindSignatureEvents();
 
@@ -1841,7 +1980,14 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
       if (loadBtn) {
         const id = loadBtn.getAttribute('data-load-quote');
         const item = id === 'last' ? lastQuote : history.find((h) => h.id === id);
-        loadQuote(item);
+        loadQuote(item, false);
+        return;
+      }
+      const copyBtn = t.closest('[data-copy-quote]');
+      if (copyBtn) {
+        const id = copyBtn.getAttribute('data-copy-quote');
+        const item = history.find((h) => h.id === id);
+        loadQuote(item, true);
         return;
       }
       const delBtn = t.closest('[data-del-quote]');
@@ -1898,6 +2044,77 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
   }
 
   /* ------------------------- 내 고정 정보 / 견적 보관 ------------------------- */
+  // 저장 공간(localStorage 약 5MB)을 아끼기 위해 견적마다 반복되는 이미지(발신자 서명)는
+  // 한 벌만 저장하고, 저장한 견적은 키(sigKey)만 참조한다. 로고는 profile.v1 에 1번만 저장되며
+  // 견적 스냅샷에는 들어가지 않는다.
+  function strHash(text) {
+    const s = String(text || '');
+    let a = 5381;
+    let b = 52711;
+    for (let i = 0; i < s.length; i += 1) {
+      const code = s.charCodeAt(i);
+      a = ((a * 33) ^ code) >>> 0;
+      b = ((b * 31) ^ code) >>> 0;
+    }
+    return `${a.toString(36)}${b.toString(36)}`;
+  }
+
+  function assetKeyFor(dataUrl) {
+    const data = String(dataUrl || '');
+    if (!data) return '';
+    const key = `sig_${strHash(data)}_${data.length}`;
+    if (historyAssets[key] === data) return key;
+    // 같은 이미지가 이미 다른 키로 저장되어 있으면 그 키를 다시 쓴다 (이미지는 한 벌만)
+    let existing = '';
+    Object.keys(historyAssets).forEach((k) => { if (!existing && historyAssets[k] === data) existing = k; });
+    if (existing) return existing;
+    const before = historyAssets[key];
+    historyAssets[key] = data;
+    if (!saveJson(ASSETS_KEY, historyAssets)) {
+      if (before === undefined) delete historyAssets[key];
+      else historyAssets[key] = before;
+      return '';
+    }
+    return key;
+  }
+
+  // 아무 견적도 참조하지 않는 이미지는 지운다 (삭제·수정으로 남은 조각 정리)
+  function pruneAssets() {
+    const used = new Set();
+    const collect = (item) => { if (item && item.sigKey) used.add(item.sigKey); };
+    history.forEach(collect);
+    collect(lastQuote);
+    let changed = false;
+    Object.keys(historyAssets).forEach((k) => {
+      if (!used.has(k)) { delete historyAssets[k]; changed = true; }
+    });
+    if (changed) saveJson(ASSETS_KEY, historyAssets);
+  }
+
+  // 저장용 스냅샷: 서명 원본은 빼고 키만 남긴다 (무료는 서명을 저장하지 않는다)
+  function toStoredState(s) {
+    const state = Object.assign({}, s);
+    const sig = String(state.signature || '');
+    state.signature = '';
+    return { state, sigKey: (isPro && sig) ? assetKeyFor(sig) : '' };
+  }
+
+  function storedSignature(item) {
+    if (!item) return '';
+    if (item.sigKey && historyAssets[item.sigKey]) return historyAssets[item.sigKey];
+    return String((item.state && item.state.signature) || ''); // 예전에 통째로 저장된 견적
+  }
+
+  // 같은 견적인지 알아보는 지문 (서명·문서번호는 빼고 비교)
+  function quoteContentKey(s) {
+    const copy = Object.assign({}, s);
+    delete copy.signature;
+    delete copy.signatureOff;
+    delete copy.accent;
+    delete copy.quoteNoInput;
+    return strHash(JSON.stringify(copy));
+  }
+
   function applyProfileToForm() {
     PROFILE_FIELDS.forEach((k) => {
       const el = $(k);
@@ -1959,13 +2176,14 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
   }
 
   function openProGate(kind) {
-    const titles = { history: '견적 저장 · 히스토리', preset: '내 단가표', backup: '백업 파일로 내보내기 / 가져오기', logo: '견적서 로고 이미지 업로드', signature: '발신자 서명 저장' };
+    const titles = { history: '견적 저장 · 히스토리', preset: '내 단가표', backup: '백업 파일로 내보내기 / 가져오기', logo: '견적서 로고 이미지 업로드', signature: '발신자 서명 저장', xlsx: '전체 견적 장부 내보내기' };
     const descs = {
-      history: `무료 버전은 최근 견적 1건까지 저장됩니다. PRO는 견적을 최대 ${PRO_HISTORY_LIMIT}건까지 보관하고, 목록에서 한 번에 불러와 복제하거나 개별 삭제할 수 있습니다.`,
-      preset: `무료 버전은 내 단가표를 1개까지 저장할 수 있습니다. PRO는 여러 개(최대 ${PRO_PRESET_LIMIT}개)를 저장해 두고 이름만 보고 원클릭으로 적용할 수 있습니다.`,
+      history: `무료 버전은 견적을 ${FREE_HISTORY_LIMIT}건까지 저장합니다(지금 ${history.length}건). PRO는 최대 ${PRO_HISTORY_LIMIT}건까지 보관하며, 목록에서 불러와 고치거나 복제하고 개별 삭제할 수 있습니다. 무료에서 더 저장하려면 목록에서 오래된 견적을 지우면 됩니다.`,
+      preset: `무료 버전은 내 단가표를 ${FREE_PRESET_LIMIT}개까지 저장할 수 있습니다. PRO는 최대 ${PRO_PRESET_LIMIT}개를 저장해 두고 이름만 보고 원클릭으로 적용할 수 있습니다.`,
       backup: '내 정보·내 단가표·견적 히스토리를 백업 파일 하나로 내려받고, 다른 기기나 브라우저에서 그대로 가져오는 기능은 PRO에 포함됩니다.',
       logo: '내 로고 이미지 업로드는 PRO에 포함됩니다. PNG·JPG·WebP 파일을 512px·100KB 이하로 자동 변환해 저장하며, 무료 버전에서도 상호명만 표시로 견적서를 깔끔하게 쓸 수 있습니다.',
-      signature: '서명을 그리고 이번 견적에 적용하는 것은 무료입니다. PRO는 서명을 내 정보에 저장해 두고 새 견적에서도 다시 그릴 필요 없이 그대로 쓸 수 있습니다.'
+      signature: '서명을 그리고 이번 견적에 적용하는 것은 무료입니다. PRO는 서명을 내 정보에 저장해 두고 새 견적에서도 다시 그릴 필요 없이 그대로 쓸 수 있습니다.',
+      xlsx: `전체 견적 장부(.xlsx) 내보내기는 PRO에 포함됩니다. 무료는 지금 작성 중인 견적 1건을 단건 .xlsx로 내보낼 수 있고, PRO는 저장한 견적 전부를 ‘견적 목록’·‘품목 상세’ 2시트 장부 하나로 받습니다.`
     };
     const t = $('proGateTitle');
     if (t) t.textContent = `⚡ ${titles[kind] || 'PRO 전용 기능'}`;
@@ -1999,6 +2217,13 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
     if (cp) {
       cp.textContent = `단가표 ${presets.length}/${isPro ? PRO_PRESET_LIMIT : FREE_PRESET_LIMIT}`;
     }
+    // 불러와 고치는 중이면 저장 버튼이 같은 자리를 갱신한다고 알린다
+    const editing = !!(editingHistoryId && history.some((h) => h.id === editingHistoryId));
+    const saveBtn = $('saveQuoteBtn');
+    if (saveBtn) {
+      saveBtn.innerHTML = editing ? '<span class="btn-icon">💾</span> 수정 저장' : '<span class="btn-icon">💾</span> 직접 저장';
+      saveBtn.title = editing ? '불러온 견적을 같은 자리에 덮어씁니다.' : '지금 견적을 새 자리로 저장합니다.';
+    }
     document.querySelectorAll('.pro-chip').forEach((el) => { el.style.display = isPro ? 'none' : ''; });
   }
 
@@ -2009,14 +2234,16 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
     const title = (s.jobTitle || '').trim() || '프로젝트명 미입력';
     const total = Number.isFinite(item.total) ? item.total : compute(s).clientQuote;
     const docNo = (s.quoteNoInput || '').trim();
-    return `<div class="quote-row">
+    const editing = item.id === editingHistoryId;
+    return `<div class="quote-row${editing ? ' is-editing' : ''}">
       <div class="quote-row-main">
-        <div class="quote-row-client">${esc(client)}</div>
+        <div class="quote-row-client">${esc(client)}${editing ? ' <span class="quote-row-editing">수정 중</span>' : ''}</div>
         <div class="quote-row-title">${esc(title)}</div>
         <div class="quote-row-meta"><strong>${won(total)}</strong><span>${esc(fmtWhen(item.savedAt))}</span>${docNo ? `<span>${esc(docNo)}</span>` : ''}</div>
       </div>
       <div class="quote-row-actions">
         <button type="button" class="btn btn-primary" data-load-quote="${esc(item.id)}">불러오기</button>
+        ${opts.copyable ? `<button type="button" class="btn btn-outline" data-copy-quote="${esc(item.id)}">복제</button>` : ''}
         ${opts.deletable ? `<button type="button" class="btn btn-ghost" data-del-quote="${esc(item.id)}">삭제</button>` : ''}
       </div>
     </div>`;
@@ -2036,16 +2263,23 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
     const hLimit = isPro ? PRO_HISTORY_LIMIT : FREE_HISTORY_LIMIT;
     if (histEl) {
       histEl.innerHTML = history.length
-        ? history.map((h) => quoteRowHtml(h, { deletable: true })).join('')
+        ? history.map((h) => quoteRowHtml(h, { deletable: true, copyable: true })).join('')
         : '<p class="empty-note">저장한 견적이 없습니다. 아래 <strong>지금 작성 중인 견적 저장</strong>을 누르면 여기에 보관됩니다.</p>';
     }
     const hc = $('historyCount');
     if (hc) hc.textContent = `직접 저장 ${history.length} / ${hLimit}`;
     const hn = $('historyNote');
     if (hn) {
+      hn.classList.remove('is-warn');
       hn.textContent = isPro
-        ? `PRO: 최대 ${PRO_HISTORY_LIMIT}건까지 저장되며, 목록에서 불러와 복제하거나 개별 삭제할 수 있습니다.`
-        : `무료는 저장 1건까지 보관됩니다. PRO는 최대 ${PRO_HISTORY_LIMIT}건까지 저장하고 개별 삭제할 수 있습니다.`;
+        ? `PRO: 최대 ${PRO_HISTORY_LIMIT}건까지 저장됩니다. [불러오기]는 그 자리를 고치는 것이고, [복제]는 새 자리를 차지합니다.`
+        : `무료는 저장 ${FREE_HISTORY_LIMIT}건까지 보관됩니다. [불러오기]는 그 자리를 고치고, [복제]는 새 자리를 차지합니다. 오래된 견적을 지우면 새로 저장할 수 있습니다.`;
+    }
+    const totalEl = $('historyTotal');
+    if (totalEl) {
+      totalEl.textContent = history.length
+        ? `${history.length}건 견적 합계 ${won(history.reduce((sum, h) => sum + (Number.isFinite(h.total) ? h.total : compute(h.state).clientQuote), 0))}`
+        : '';
     }
     const qp = $('quotesProBtn');
     if (qp) qp.style.display = isPro ? 'none' : '';
@@ -2159,12 +2393,14 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
     const s = readForm();
     // 누르기 전 작성 중이던 견적은 최근 1건으로 자동 보관 (무료 포함)
     if (quoteHasContent(s)) {
+      const stored = toStoredState(s);
       lastQuote = {
         id: 'last', savedAt: Date.now(), total: compute(s).clientQuote,
-        state: isPro ? s : Object.assign({}, s, { signature: '' })
+        state: stored.state, sigKey: stored.sigKey
       };
-      saveJson(LAST_KEY, lastQuote);
+      if (!saveJson(LAST_KEY, lastQuote)) lastQuote = null;
     }
+    editingHistoryId = null;
     JOB_FIELDS.forEach((k) => { const el = $(k); if (el) el.value = JOB_RESET[k]; });
     document.querySelectorAll('.preset-btn').forEach((b) => b.classList.remove('is-active'));
     applyProfileToForm();
@@ -2178,10 +2414,12 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
     saveState();
     render(readForm());
     renderQuoteLists();
+    pruneAssets();
     showToast('새 견적을 시작했습니다. 내 정보는 그대로 유지되고, 이전 자동 보관본은 방금 견적으로 교체됩니다.');
   }
 
-  function loadQuote(item) {
+  // 목록에서 견적을 연다. asCopy면 같은 내용이어도 새 자리(복제본)로 저장된다.
+  function loadQuote(item, asCopy) {
     if (!item || !item.state) return;
     const snapshot = normalizeState(item.state);
     FIELDS.forEach((k) => {
@@ -2195,8 +2433,9 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
       if (el && profile[k]) el.value = profile[k];
     });
     // 서명: 그 견적에 찍혔던 서명이 있으면 그대로, 없으면 PRO 저장 서명을 쓴다.
+    const storedSig = storedSignature(item);
     signatureSuppressed = !!snapshot.signatureOff;
-    currentSignature = String(snapshot.signature || ((isPro && !signatureSuppressed) ? (profile.signature || '') : ''));
+    currentSignature = storedSig || ((isPro && !signatureSuppressed) ? (profile.signature || '') : '');
     // 문서번호·발행일·유효기간은 오늘 기준으로 새로 채번
     quoteStamp = todayStamp();
     if ($('quoteNoInput')) $('quoteNoInput').value = makeQuoteNumber(true);
@@ -2206,9 +2445,15 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
     scopeNotesDirty = true;
     targetHoursTouched = false;
     targetNetTouched = false;
+    // 불러오기(수정)는 그 자리를 고치고, 복제는 새 자리를 차지한다
+    editingHistoryId = (!asCopy && item.id !== 'last' && history.some((h) => h.id === item.id)) ? item.id : null;
     hideModal('quotesModal');
     renderQuoteLists();
-    showToast('견적을 복제했습니다. 문서번호·발행일·유효기간이 오늘 기준으로 새로 채번됐습니다.');
+    showToast(asCopy
+      ? '견적을 복제했습니다. 저장하면 새 자리를 차지하고, 문서번호·발행일은 오늘 기준으로 다시 채번됩니다.'
+      : (editingHistoryId
+        ? '견적을 불러왔습니다. [수정 저장]을 누르면 이 자리에 그대로 저장됩니다.'
+        : '견적을 불러왔습니다. 문서번호·발행일·유효기간이 오늘 기준으로 새로 채번됐습니다.'));
   }
 
   function saveQuoteToHistory() {
@@ -2217,31 +2462,89 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
       showToast('저장할 견적 내용을 먼저 입력해 주세요.');
       return;
     }
-    const limit = isPro ? PRO_HISTORY_LIMIT : FREE_HISTORY_LIMIT;
-    if (history.length >= limit) {
-      if (!isPro) openProGate('history');
-      else showToast(`저장은 최대 ${PRO_HISTORY_LIMIT}건입니다. 목록에서 오래된 견적을 삭제해 주세요.`);
-      return;
-    }
     const c = compute(s);
-    history.unshift({
-      id: uid(),
-      savedAt: Date.now(),
+    const contentKey = quoteContentKey(s);
+    const stored = toStoredState(s);
+    const limit = isPro ? PRO_HISTORY_LIMIT : FREE_HISTORY_LIMIT;
+    const stamp = Date.now();
+    const entryOf = (id) => ({
+      id,
+      savedAt: stamp,
       clientName: (s.clientName || '').trim(),
       jobTitle: (s.jobTitle || '').trim(),
       total: c.clientQuote,
-      state: isPro ? s : Object.assign({}, s, { signature: '' })
+      contentKey,
+      state: stored.state,
+      sigKey: stored.sigKey
     });
-    saveJson(HISTORY_KEY, history);
+
+    // 1) 같은 견적을 고치고 있는 경우(불러와 수정·방금 저장한 견적) → 그 자리를 갱신한다
+    let index = -1;
+    if (editingHistoryId) index = history.findIndex((h) => h.id === editingHistoryId);
+    if (index === -1) index = history.findIndex((h) => h.contentKey === contentKey);
+    const previous = history.slice();
+    if (index !== -1) {
+      const id = history[index].id;
+      const next = entryOf(id);
+      const rest = history.filter((h) => h.id !== id);
+      history = [next].concat(rest);
+      if (!saveJson(HISTORY_KEY, history)) {
+        history = previous;
+        openHistoryFull('저장 공간이 가득 찼습니다');
+        return;
+      }
+      editingHistoryId = id;
+      pruneAssets();
+      renderQuoteLists();
+      showToast(`견적을 이 자리에 저장했습니다. (${history.length}/${limit})`);
+      return;
+    }
+
+    // 2) 새 자리 — 한도까지 찼다면 안내하고 정리를 유도한다
+    if (history.length >= limit) {
+      if (!isPro) openProGate('history');
+      else openHistoryFull(`${limit}건이 모두 찼습니다`);
+      return;
+    }
+
+    // 이미 다른 저장 견적이 쓰는 문서번호라면 새 번호를 채번해 장부에서 구분되게 한다
+    if (s.quoteNoInput && history.some((h) => (h.state.quoteNoInput || '') === s.quoteNoInput)) {
+      s.quoteNoInput = makeQuoteNumber(true);
+      if ($('quoteNoInput')) $('quoteNoInput').value = s.quoteNoInput;
+    }
+
+    history = [entryOf(uid())].concat(history);
+    if (!saveJson(HISTORY_KEY, history)) {
+      history = previous;
+      openHistoryFull('저장 공간이 가득 찼습니다');
+      return;
+    }
+    // 새로 저장한 견적은 '수정 중'이 아니다. 이어서 내용을 바꿔 저장하면 새 자리를 쓴다.
+    editingHistoryId = null;
+    pruneAssets();
     renderQuoteLists();
     showToast(`견적을 저장했습니다. (${history.length}/${limit})`);
+  }
+
+  // 한도가 찼을 때: 목록을 열어 바로 정리할 수 있게 한다
+  function openHistoryFull(reason) {
+    const limit = isPro ? PRO_HISTORY_LIMIT : FREE_HISTORY_LIMIT;
+    openQuotesModal();
+    const note = $('historyNote');
+    if (note) {
+      note.textContent = `${reason}. 저장 한도는 ${limit}건입니다. 아래 목록에서 오래된 견적의 [삭제]를 누르면 새 견적을 저장할 수 있습니다.`;
+      note.classList.add('is-warn');
+    }
+    showToast(`${reason}. 오래된 견적을 지운 뒤 다시 저장해 주세요.`);
   }
 
   function deleteHistory(id) {
     const before = history.length;
     history = history.filter((h) => h.id !== id);
     if (history.length === before) return;
+    if (editingHistoryId === id) editingHistoryId = null;
     saveJson(HISTORY_KEY, history);
+    pruneAssets();
     renderQuoteLists();
     showToast('저장한 견적을 삭제했습니다.');
   }
@@ -2307,6 +2610,7 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
       profile: Object.assign({}, pick(readForm(), PROFILE_FIELDS), pick(profile, LOGO_FIELDS.concat(['signature']))),
       presets,
       history,
+      assets: historyAssets,
       lastQuote
     };
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
@@ -2339,6 +2643,12 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
       }
       let addedHistory = 0;
       let addedPresets = 0;
+      if (data.assets && typeof data.assets === 'object') {
+        Object.keys(data.assets).forEach((k) => {
+          if (!historyAssets[k] && typeof data.assets[k] === 'string') historyAssets[k] = data.assets[k];
+        });
+        saveJson(ASSETS_KEY, historyAssets);
+      }
       if (data.profile && typeof data.profile === 'object') {
         profile = Object.assign({}, profile, pick(data.profile, PROFILE_FIELDS.concat(['signature'])));
         saveJson(PROFILE_KEY, profile);
@@ -2372,6 +2682,8 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
             clientName: h.clientName || '',
             jobTitle: h.jobTitle || '',
             total: Number(h.total) || 0,
+            contentKey: h.contentKey || '',
+            sigKey: h.sigKey || '',
             state: h.state
           });
           addedHistory += 1;
@@ -2391,6 +2703,382 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
     };
     reader.onerror = () => setMsg('error', '파일을 읽지 못했습니다. 다른 백업 파일로 다시 시도해 주세요.');
     reader.readAsText(file);
+  }
+
+  /* ============================================================
+     엑셀 견적 장부 (.xlsx) — 외부 라이브러리·CDN 없이 직접 만든 ZIP + OOXML
+     - ZIP: 무압축(store) + CRC32
+     - XLSX: 최소 SpreadsheetML (워크북·스타일·워크시트)
+     금액은 숫자, 날짜는 날짜 형식으로 써서 엑셀에서 바로 합계·정렬할 수 있다.
+     ============================================================ */
+  const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+  const CRC_TABLE = (() => {
+    const table = new Uint32Array(256);
+    for (let n = 0; n < 256; n += 1) {
+      let c = n;
+      for (let k = 0; k < 8; k += 1) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      table[n] = c >>> 0;
+    }
+    return table;
+  })();
+
+  function crc32(bytes) {
+    let c = 0xFFFFFFFF;
+    for (let i = 0; i < bytes.length; i += 1) c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  }
+
+  function utf8Bytes(text) { return new TextEncoder().encode(String(text)); }
+
+  // 여러 파일을 ZIP(무압축)으로 묶는다
+  function zipStore(files) {
+    const now = new Date();
+    const dosTime = ((now.getHours() << 11) | (now.getMinutes() << 5) | Math.floor(now.getSeconds() / 2)) & 0xFFFF;
+    const dosDate = (((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate()) & 0xFFFF;
+    const chunks = [];
+    const central = [];
+    let offset = 0;
+
+    files.forEach((file) => {
+      const nameBytes = utf8Bytes(file.name);
+      const data = file.data;
+      const crc = crc32(data);
+
+      const local = new Uint8Array(30 + nameBytes.length);
+      const lv = new DataView(local.buffer);
+      lv.setUint32(0, 0x04034b50, true);
+      lv.setUint16(4, 20, true);         // version needed
+      lv.setUint16(6, 0x0800, true);     // UTF-8 파일명 플래그
+      lv.setUint16(8, 0, true);          // 무압축
+      lv.setUint16(10, dosTime, true);
+      lv.setUint16(12, dosDate, true);
+      lv.setUint32(14, crc, true);
+      lv.setUint32(18, data.length, true);
+      lv.setUint32(22, data.length, true);
+      lv.setUint16(26, nameBytes.length, true);
+      lv.setUint16(28, 0, true);
+      local.set(nameBytes, 30);
+
+      const cd = new Uint8Array(46 + nameBytes.length);
+      const cv = new DataView(cd.buffer);
+      cv.setUint32(0, 0x02014b50, true);
+      cv.setUint16(4, 20, true);         // version made by
+      cv.setUint16(6, 20, true);         // version needed
+      cv.setUint16(8, 0x0800, true);
+      cv.setUint16(10, 0, true);
+      cv.setUint16(12, dosTime, true);
+      cv.setUint16(14, dosDate, true);
+      cv.setUint32(16, crc, true);
+      cv.setUint32(20, data.length, true);
+      cv.setUint32(24, data.length, true);
+      cv.setUint16(28, nameBytes.length, true);
+      cv.setUint16(30, 0, true);
+      cv.setUint16(32, 0, true);
+      cv.setUint16(34, 0, true);
+      cv.setUint16(36, 0, true);
+      cv.setUint32(38, 0, true);
+      cv.setUint32(42, offset, true);
+      cd.set(nameBytes, 46);
+
+      chunks.push(local, data);
+      central.push(cd);
+      offset += local.length + data.length;
+    });
+
+    const cdSize = central.reduce((sum, c) => sum + c.length, 0);
+    const end = new Uint8Array(22);
+    const ev = new DataView(end.buffer);
+    ev.setUint32(0, 0x06054b50, true);
+    ev.setUint16(4, 0, true);
+    ev.setUint16(6, 0, true);
+    ev.setUint16(8, files.length, true);
+    ev.setUint16(10, files.length, true);
+    ev.setUint32(12, cdSize, true);
+    ev.setUint32(16, offset, true);
+    ev.setUint16(20, 0, true);
+
+    const all = chunks.concat(central, [end]);
+    const total = all.reduce((sum, c) => sum + c.length, 0);
+    const out = new Uint8Array(total);
+    let pos = 0;
+    all.forEach((c) => { out.set(c, pos); pos += c.length; });
+    return out;
+  }
+
+  function xmlEsc(text) {
+    return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+  }
+
+  function colLetter(n) {
+    let s = '';
+    let x = n;
+    while (x > 0) {
+      const r = (x - 1) % 26;
+      s = String.fromCharCode(65 + r) + s;
+      x = Math.floor((x - 1) / 26);
+    }
+    return s;
+  }
+
+  // 'YYYY-MM-DD' → 엑셀 날짜 일련번호(1900 체계)
+  function excelSerial(isoDate) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(isoDate || ''));
+    if (!m) return null;
+    return Math.round(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])) / 86400000) + 25569;
+  }
+
+  const XS = { TEXT: 2, NUM: 3, DATE: 4, TOTAL: 5, TITLE: 6, LABEL: 7, HEAD: 1 };
+  const xText = (v) => ({ v: String(v === undefined || v === null ? '' : v), s: XS.TEXT });
+  const xNum = (v) => ({ v: Number(v) || 0, n: true, s: XS.NUM });
+  const xDate = (iso) => ({ v: iso, d: true, s: XS.DATE });
+  const xLabel = (v) => ({ v: String(v), s: XS.LABEL });
+  const xTitle = (v) => ({ v: String(v), s: XS.TITLE });
+  const xHead = (v) => ({ v: String(v), s: XS.HEAD });
+  const xTotal = (v) => ({ v: Number(v) || 0, n: true, s: XS.TOTAL });
+
+  function cellXml(ref, cell) {
+    if (!cell) return '';
+    const style = cell.s ? ` s="${cell.s}"` : '';
+    if (cell.n) {
+      const v = Number(cell.v);
+      if (!Number.isFinite(v)) return '';
+      return `<c r="${ref}"${style}><v>${v}</v></c>`;
+    }
+    if (cell.d) {
+      const serial = excelSerial(cell.v);
+      if (serial === null) return '';
+      return `<c r="${ref}"${style}><v>${serial}</v></c>`;
+    }
+    return `<c r="${ref}"${style} t="inlineStr"><is><t xml:space="preserve">${xmlEsc(cell.v)}</t></is></c>`;
+  }
+
+  function sheetXml(rows, opts) {
+    const options = opts || {};
+    const cols = Array.isArray(options.widths) && options.widths.length
+      ? `<cols>${options.widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols>`
+      : '';
+    const body = rows.map((cells, i) => {
+      if (!cells || !cells.length) return `<row r="${i + 1}"/>`;
+      const inner = cells.map((cell, j) => cellXml(`${colLetter(j + 1)}${i + 1}`, cell)).join('');
+      return `<row r="${i + 1}">${inner}</row>`;
+    }).join('');
+    const pane = options.freeze
+      ? '<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>'
+      : '';
+    const filter = options.autoFilter ? `<autoFilter ref="${options.autoFilter}"/>` : '';
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+      + '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+      + `<sheetViews><sheetView workbookViewId="0">${pane}</sheetView></sheetViews>`
+      + cols
+      + `<sheetData>${body}</sheetData>`
+      + filter
+      + '</worksheet>';
+  }
+
+  function stylesXml() {
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+      + '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+      + '<numFmts count="2"><numFmt numFmtId="164" formatCode="#,##0"/><numFmt numFmtId="165" formatCode="yyyy-mm-dd"/></numFmts>'
+      + '<fonts count="4">'
+      + '<font><sz val="10"/><name val="맑은 고딕"/></font>'
+      + '<font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="맑은 고딕"/></font>'
+      + '<font><b/><sz val="14"/><color rgb="FF0E7C66"/><name val="맑은 고딕"/></font>'
+      + '<font><b/><sz val="10"/><name val="맑은 고딕"/></font>'
+      + '</fonts>'
+      + '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>'
+      + '<fill><patternFill patternType="solid"><fgColor rgb="FF0E7C66"/><bgColor indexed="64"/></patternFill></fill></fills>'
+      + '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border>'
+      + '<border><left style="thin"><color rgb="FFD5E3DE"/></left><right style="thin"><color rgb="FFD5E3DE"/></right>'
+      + '<top style="thin"><color rgb="FFD5E3DE"/></top><bottom style="thin"><color rgb="FFD5E3DE"/></bottom><diagonal/></border></borders>'
+      + '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+      + '<cellXfs count="8">'
+      + '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
+      + '<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'
+      + '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1"/>'
+      + '<xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1"/>'
+      + '<xf numFmtId="165" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1"/>'
+      + '<xf numFmtId="164" fontId="3" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1"/>'
+      + '<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>'
+      + '<xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/>'
+      + '</cellXfs>'
+      + '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>'
+      + '</styleSheet>';
+  }
+
+  function buildXlsx(sheets, docTitle) {
+    const sheetFiles = sheets.map((sh, i) => ({
+      name: `xl/worksheets/sheet${i + 1}.xml`,
+      data: utf8Bytes(sheetXml(sh.rows, sh.opts))
+    }));
+    const sheetOverrides = sheets.map((sh, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('');
+    const sheetEntries = sheets.map((sh, i) => `<sheet name="${xmlEsc(sh.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('');
+    const sheetRels = sheets.map((sh, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('');
+    const nowIso = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
+
+    const files = [
+      {
+        name: '[Content_Types].xml',
+        data: utf8Bytes('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+          + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+          + '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+          + '<Default Extension="xml" ContentType="application/xml"/>'
+          + '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+          + sheetOverrides
+          + '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'
+          + '<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>'
+          + '<Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/>'
+          + '</Types>')
+      },
+      {
+        name: '_rels/.rels',
+        data: utf8Bytes('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+          + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+          + '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>'
+          + '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/>'
+          + '<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties" Target="docProps/app.xml"/>'
+          + '</Relationships>')
+      },
+      {
+        name: 'docProps/core.xml',
+        data: utf8Bytes('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+          + '<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">'
+          + `<dc:title>${xmlEsc(docTitle || '견적 장부')}</dc:title><dc:creator>견적라이트</dc:creator><cp:lastModifiedBy>견적라이트</cp:lastModifiedBy>`
+          + `<dcterms:created xsi:type="dcterms:W3CDTF">${nowIso}</dcterms:created><dcterms:modified xsi:type="dcterms:W3CDTF">${nowIso}</dcterms:modified>`
+          + '</cp:coreProperties>')
+      },
+      {
+        name: 'docProps/app.xml',
+        data: utf8Bytes('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+          + '<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Application>견적라이트</Application></Properties>')
+      },
+      {
+        name: 'xl/workbook.xml',
+        data: utf8Bytes('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+          + '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+          + `<sheets>${sheetEntries}</sheets></workbook>`)
+      },
+      {
+        name: 'xl/_rels/workbook.xml.rels',
+        data: utf8Bytes('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+          + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+          + sheetRels
+          + `<Relationship Id="rId${sheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>`
+          + '</Relationships>')
+      },
+      { name: 'xl/styles.xml', data: utf8Bytes(stylesXml()) }
+    ].concat(sheetFiles);
+
+    return zipStore(files);
+  }
+
+  function downloadBytes(bytes, filename) {
+    const blob = new Blob([bytes], { type: XLSX_MIME });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
+
+  function taxBadgeText(t) {
+    if (t === 'free_33') return '사업소득 3.3% 원천징수';
+    if (t === 'vat_taxable') return '일반과세 (VAT 10% 별도)';
+    if (t === 'simple_tax') return '간이과세자 (부가세 별도 없음)';
+    return '면세사업자 (부가세 없음)';
+  }
+
+  function isoFromTs(ts) {
+    const d = new Date(Number(ts) || Date.now());
+    return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+  }
+
+  // 지금 작성 중인 견적 → 단건 견적 장부 (내부 실효 시급·투입 시간은 넣지 않는다)
+  function exportCurrentQuoteXlsx() {
+    const s = readForm();
+    const c = compute(s);
+    const b = quoteBreakdown(c);
+    const items = quoteLineItems(s, c, b);
+    const docNo = (s.quoteNoInput || '').trim() || 'QR';
+    const client = (s.clientName || '').trim() || '고객사 미입력';
+    const title = (s.jobTitle || '').trim() || '프로젝트명 미입력';
+    const days = validDaysOf(s);
+    const issuedIso = (() => {
+      const m = /^(\d{4})년\s*(\d{1,2})월\s*(\d{1,2})일$/.exec(String(quoteStamp || '').trim());
+      return m ? `${m[1]}-${pad2(Number(m[2]))}-${pad2(Number(m[3]))}` : isoFromTs(Date.now());
+    })();
+    const contact = [(s.clientContactName || '').trim(), (s.clientPhone || '').trim()].filter(Boolean).join(' ');
+
+    const rows = [
+      [xTitle('견적 장부')],
+      [xLabel('문서번호'), xText(docNo)],
+      [xLabel('발행일'), xDate(issuedIso)],
+      [xLabel('고객사'), xText(client)],
+      [xLabel('담당자'), xText(contact || '-')],
+      [xLabel('프로젝트'), xText(title)],
+      [xLabel('세무 유형'), xText(taxBadgeText(c.taxType))],
+      [xLabel('견적 유효기간'), xText(`${days}일`)],
+      [],
+      [xHead('항목'), xHead('수량'), xHead('단위'), xHead('단가'), xHead('금액')]
+    ];
+    items.forEach((it) => rows.push([xText(it.name), xNum(it.qty), xText(it.unit), xNum(it.unitPrice), xNum(it.amount)]));
+    if (!items.length) rows.push([xText('금액과 일정을 입력하면 항목이 기록됩니다.')]);
+    rows.push([]);
+    rows.push([xLabel('공급가액'), '', '', '', xTotal(c.supplyValue)]);
+    if (c.vatAmount > 0) rows.push([xLabel('부가가치세 (10%)'), '', '', '', xNum(c.vatAmount)]);
+    rows.push([xLabel('견적 합계'), '', '', '', xTotal(c.clientQuote)]);
+
+    const bytes = buildXlsx([{ name: '견적 장부', rows, opts: { widths: [26, 12, 8, 16, 18] } }], `${docNo} 견적 장부`);
+    downloadBytes(bytes, `${safeFileName(`견적장부_${docNo}_${client}`) || '견적장부'}.xlsx`);
+    showToast('단건 견적 장부를 .xlsx로 내려받았습니다.');
+  }
+
+  // 저장한 견적 전부 → 전체 견적 장부 (견적 목록 + 품목 상세). PRO 전용.
+  function exportAllQuotesXlsx() {
+    if (!isPro) { openProGate('xlsx'); return; }
+    if (!history.length) {
+      showToast('저장한 견적이 없습니다. 먼저 견적을 저장해 주세요.');
+      return;
+    }
+
+    const listHead = ['견적번호', '고유 ID', '고객사', '담당자', '프로젝트', '발행일', '유효기간(일)', '세무 유형',
+      '공급가액', '부가세', '견적 합계', '순수 실수령액', '실효 시급', '총 투입 시간', '직접비', '플랫폼 수수료(%)', '저장일'];
+    const itemHead = ['견적번호', '고유 ID', '고객사', '항목', '상세', '수량', '단위', '단가', '금액'];
+    const listRows = [listHead.map(xHead)];
+    const itemRows = [itemHead.map(xHead)];
+
+    history.forEach((entry) => {
+      const s = normalizeState(Object.assign({}, DEFAULTS, entry.state || {}));
+      const c = compute(s);
+      const b = quoteBreakdown(c);
+      const items = quoteLineItems(s, c, b);
+      const docNo = (s.quoteNoInput || '').trim() || entry.id;
+      const client = (s.clientName || '').trim() || '고객사 미입력';
+      const contact = [(s.clientContactName || '').trim(), (s.clientPhone || '').trim()].filter(Boolean).join(' ');
+      const itemSum = items.reduce((sum, it) => sum + Number(it.amount || 0), 0);
+      listRows.push([
+        xText(docNo), xText(entry.id), xText(client), xText(contact || '-'),
+        xText((s.jobTitle || '').trim() || '프로젝트명 미입력'),
+        xDate(isoFromTs(entry.savedAt)), xNum(validDaysOf(s)), xText(taxBadgeText(c.taxType)),
+        xNum(itemSum), xNum(c.vatAmount), xNum(itemSum + c.vatAmount),
+        xNum(c.actualNet), xNum(c.effectiveHourly), xNum(c.totalHours),
+        xNum(c.directCost), xNum(c.platformFee), xDate(isoFromTs(entry.savedAt))
+      ]);
+      items.forEach((it) => itemRows.push([
+        xText(docNo), xText(entry.id), xText(client), xText(it.name), xText(it.desc),
+        xNum(it.qty), xText(it.unit), xNum(it.unitPrice), xNum(it.amount)
+      ]));
+    });
+
+    const bytes = buildXlsx([
+      { name: '견적 목록', rows: listRows, opts: { freeze: true, autoFilter: `A1:Q${listRows.length}`, widths: [16, 16, 20, 14, 28, 12, 12, 22, 14, 12, 14, 14, 12, 12, 12, 14, 12] } },
+      { name: '품목 상세', rows: itemRows, opts: { freeze: true, autoFilter: `A1:I${itemRows.length}`, widths: [16, 16, 20, 20, 34, 10, 8, 14, 14] } }
+    ], `견적 장부 (${history.length}건)`);
+    downloadBytes(bytes, `견적장부_전체_${ymd(new Date())}.xlsx`);
+    showToast(`저장한 견적 ${history.length}건을 전체 견적 장부로 내려받았습니다.`);
   }
 
   document.addEventListener('DOMContentLoaded', init);
