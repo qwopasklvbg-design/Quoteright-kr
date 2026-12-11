@@ -356,8 +356,11 @@
     const n = clamp(num(count), 0, 20);
     const src = String(text || '');
     if (!src.trim()) return defaultScopeNotes(n);
+    // 0회로 바꿨다가 다시 늘리는 경우: ‘기본 수정 미포함’을 숫자 문구로 되돌린다
+    let out = src;
+    if (n > 0) out = out.replace(/기본\s*수정\s*미포함/g, `기본 수정 ${n}회 포함`);
     // ‘기본 수정 2회’, ‘기본 QA 수정 2회’
-    let out = src.replace(/(기본\s*(?:QA\s*)?수정\s*)\d+\s*회(\s*포함)?/g, (m, head, incl) => (
+    out = out.replace(/(기본\s*(?:QA\s*)?수정\s*)\d+\s*회(\s*포함)?/g, (m, head, incl) => (
       n > 0 ? `${head}${n}회${incl || ''}` : '기본 수정 미포함'
     ));
     // ‘기본 2회 수정’, ‘기본 2회 수정 포함’
@@ -372,6 +375,8 @@
     const ta = $('scopeNotes');
     const rev = $('revisions');
     if (!ta || !rev) return false;
+    // 입력 중 칸을 비운 순간(빈 문자열)에는 문구를 건드리지 않는다 (0회는 명시적으로 0을 입력했을 때만)
+    if (String(rev.value).trim() === '') return false;
     const next = withRevisionCount(ta.value, rev.value);
     if (next === ta.value) return false;
     ta.value = next;
