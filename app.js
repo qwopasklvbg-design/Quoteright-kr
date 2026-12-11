@@ -107,7 +107,7 @@
     logoType: 'text',   // text(상호명만) | upload(PRO 이미지)
     logoImage: '',
     signature: '',      // 현재 견적에만 적용되는 발신자 서명 (Data URL)
-    accent: '#32475B'
+    accent: '#0E7C66'
   };
 
   const PRESETS = {

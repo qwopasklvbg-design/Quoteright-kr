@@ -689,7 +689,7 @@ input[type="range"] {
   padding: 11px 13px;
   border-radius: 8px;
   border: 1px dashed var(--brand-line);
-  background: #F7F8F9;
+  background: #F7FBFA;
   color: var(--text-muted);
   font-size: 0.82rem;
   line-height: 1.55;
@@ -706,7 +706,7 @@ input[type="range"] {
 }
 
 .sheet-calc-paren {
-  color: #82909C;
+  color: #7A8B86;
   margin-left: 2px;
 }
 
@@ -1444,13 +1444,13 @@ input[type="range"] {
 }
 
 .diag-box.is-low {
-  background: var(--warning-light);
+  background: #F4F0E8;
   border: 1px solid #D7DDE2;
   color: #53606D;
 }
 
 .diag-box.is-good {
-  background: var(--success-light);
+  background: #EAF2EF;
   border: 1px solid #D7DDE2;
   color: #53606D;
 }
@@ -1526,7 +1526,7 @@ input[type="range"] {
 }
 
 .btn-kakao {
-  background: var(--card-bg);
+  background: #E9EEF2;
   border: 1px solid var(--border-strong);
   color: var(--text-main);
   font-size: 1rem;
@@ -1720,6 +1720,15 @@ input[type="range"] {
 }
 
 /* ---------------- A4 견적서 종이 시트 ---------------- */
+/* 견적서 원본과 요금제의 축소 견본에 쓰는 문서 색상 */
+.quote-paper, .mini-sheet, .sheet-calc-note {
+  --brand: #0E7C66;
+  --brand-dark: #095445;
+  --brand-light: #E6F4F1;
+  --brand-line: #B9DED7;
+  --sheet-header-bg: #14532D;
+}
+
 .quote-paper-container {
   display: flex;
   justify-content: center;
@@ -1731,7 +1740,7 @@ input[type="range"] {
   max-width: 800px;
   min-height: 1050px;
   padding: 46px 44px;
-  box-shadow: 0 4px 20px rgba(34, 49, 64, 0.07);
+  box-shadow: 0 4px 20px rgba(15, 42, 35, 0.07);
   border: 1px solid var(--border);
   border-radius: 4px;
   position: relative;
@@ -1829,7 +1838,7 @@ input[type="range"] {
 }
 
 .sheet-recipient {
-  background: #F7F8F9;
+  background: #F6FAF9;
   padding: 15px 18px;
   border-radius: 6px;
   margin-bottom: 22px;
@@ -2045,7 +2054,7 @@ input[type="range"] {
   transform: translate(-50%, -50%) rotate(-30deg);
   font-size: 2.6rem;
   font-weight: 900;
-  color: rgba(34, 49, 64, 0.055);
+  color: rgba(14, 124, 102, 0.055);
   pointer-events: none;
   white-space: nowrap;
   letter-spacing: 4px;
@@ -2666,7 +2675,7 @@ input[type="range"] {
   font-size: 1.15rem;
   font-weight: 900;
   letter-spacing: 1px;
-  color: rgba(34, 49, 64, 0.16);
+  color: rgba(14, 124, 102, 0.16);
   pointer-events: none;
   white-space: nowrap;
 }
@@ -3566,7 +3575,7 @@ input[type="range"] {
 .result-heading { margin-bottom: 12px; }
 .result-heading h2, .diag-box h3 { margin: 0; font-size: 1rem; }
 .result-heading small, .result-grid small { color: #53606D; font-size: .77rem; }
-.result-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); margin: 0 0 12px; padding: 0 14px; border-radius: 10px; background: #F2F4F6; }
+.result-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); margin: 0 0 12px; padding: 0 14px; border-radius: 10px; background: #EAF1F5; }
 .result-grid > div { padding: 13px 8px 13px 0; min-width: 0; overflow-wrap: anywhere; }
 .result-grid > div:nth-child(n+3) { border-top: 1px solid #D7DDE2; }
 .result-grid dt { font-size: .8rem; color: #53606D; }
@@ -3576,7 +3585,7 @@ input[type="range"] {
 .result-grid small { display: block; margin-top: 6px; }
 .budget-grid { background: transparent; padding: 0; margin: 0; }
 .budget-grid > div:nth-child(n+3) { border-color: currentColor; border-color: color-mix(in srgb,currentColor 22%,transparent); }
-.diag-box.is-loss { color: var(--text-main); background: var(--card-bg); border-left: 3px solid var(--danger); }
+.diag-box.is-loss { color: var(--text-main); background: #F8EEEB; border: 1px solid #DFC9C2; }
 .diag-box.is-loss h3, .diag-box.is-loss .wage-compare progress, .diag-box.is-loss .budget-grid > div:nth-child(3) dd { color: var(--danger); }
 .budget-grid > div:nth-child(2) dd, .is-loss .budget-grid > div:nth-child(3) dd { color: inherit; }
 .wage-compare { padding: 9px 10px; border-radius: 7px; background: color-mix(in srgb,currentColor 9%,transparent); font-size: .76rem; }
