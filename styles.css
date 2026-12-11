@@ -631,6 +631,87 @@ input[type="range"] {
   color: #22543D;
 }
 
+/* ---------------- 특약 ↔ 수정 횟수 충돌 안내 ---------------- */
+.scope-warn,
+.export-warn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 11px 13px;
+  border-radius: 8px;
+  border: 1px solid #F2DFA8;
+  background: var(--warning-light);
+  color: #7A4F0E;
+  font-size: 0.84rem;
+  line-height: 1.55;
+  word-break: keep-all;
+}
+
+.scope-warn[hidden],
+.export-warn[hidden] {
+  display: none;
+}
+
+.scope-warn {
+  margin-top: 14px;
+}
+
+.export-warn {
+  margin-bottom: 2px;
+}
+
+.scope-warn strong,
+.export-warn strong {
+  color: #6B4409;
+  font-size: 0.85rem;
+}
+
+.scope-warn .scope-sync-btn,
+.export-warn .scope-sync-btn {
+  margin-top: 4px;
+  background: #fff;
+  border-color: #E2C578;
+  color: #7A4F0E;
+}
+
+.scope-warn .scope-sync-btn:hover,
+.export-warn .scope-sync-btn:hover {
+  background: #FFF9EA;
+  border-color: #C9A244;
+  color: #6B4409;
+}
+
+/* ---------------- 견적서 단가 역산 근거 (화면 전용) ---------------- */
+.sheet-calc-note {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 14px;
+  padding: 11px 13px;
+  border-radius: 8px;
+  border: 1px dashed var(--brand-line);
+  background: #F7FBFA;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  line-height: 1.55;
+  word-break: keep-all;
+}
+
+.sheet-calc-note[hidden] {
+  display: none;
+}
+
+.sheet-calc-note strong {
+  color: var(--brand-dark);
+  font-size: 0.83rem;
+}
+
+.sheet-calc-paren {
+  color: #7A8B86;
+  margin-left: 2px;
+}
+
 /* ---------------- 우측 요약 바 ---------------- */
 .sticky-summary {
   padding: 22px;

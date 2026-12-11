@@ -253,6 +253,8 @@
   let savedSignature = '';    // 저장 파일에 남아 있던 서명 (PRO 확인 뒤 되살림)
   let signatureSuppressed = false; // 이번 견적에서 서명을 뺐는지 (새로고침해도 되살리지 않음)
   let scopeNotesDirty = false; // 특약 문구를 사용자가 직접 고쳤는지 (true면 수정 횟수 연동으로 덮어쓰지 않음)
+  let targetHoursTouched = false; // 목표 모드의 투입 시간을 사용자가 직접 입력했는지 (탭 전환 연동에서 덮어쓰지 않음)
+  let targetNetTouched = false;   // 목표 실수령액을 사용자가 직접 입력했는지
   let profile = {};      // 내 고정 정보
   let lastQuote = null;  // [새 견적] 직전에 자동 보관한 최근 1건
   let history = [];      // 저장한 견적 (무료 1 / PRO 50)
@@ -372,17 +374,76 @@
     return out;
   }
 
-  function syncScopeNotesToRevisions() {
-    if (scopeNotesDirty) return false;
+  function syncScopeNotesToRevisions(force) {
     const ta = $('scopeNotes');
     const rev = $('revisions');
     if (!ta || !rev) return false;
     // 입력 중 칸을 비운 순간(빈 문자열)에는 문구를 건드리지 않는다 (0회는 명시적으로 0을 입력했을 때만)
     if (String(rev.value).trim() === '') return false;
+    if (scopeNotesDirty && !force) return false;
     const next = withRevisionCount(ta.value, rev.value);
-    if (next === ta.value) return false;
+    scopeNotesDirty = false; // 사용자가 [문구 맞추기]로 확인한 뒤에는 다시 수정 횟수를 따라간다
+    if (next === ta.value) { renderScopeConflict(); return false; }
     ta.value = next;
     return true;
+  }
+
+  // 특약 문구 안의 ‘기본 수정 N회’를 읽는다. 해당 문구가 없으면 null.
+  function notesRevisionCount(text) {
+    const src = String(text || '');
+    if (/기본\s*수정\s*미포함/.test(src)) return 0;
+    let m = src.match(/기본\s*(?:QA\s*)?수정\s*(\d+)\s*회/);
+    if (m) return Number(m[1]);
+    m = src.match(/기본\s*(\d+)\s*회\s*수정/);
+    if (m) return Number(m[1]);
+    return null;
+  }
+
+  // 특약에 적힌 수정 횟수와 품목 계산에 쓰는 수정 횟수가 어긋났는지
+  function scopeConflict() {
+    const ta = $('scopeNotes');
+    const rev = $('revisions');
+    if (!ta || !rev) return null;
+    if (String(rev.value).trim() === '') return null;
+    const notes = notesRevisionCount(ta.value);
+    if (notes === null) return null;
+    const revisions = clamp(num(rev.value), 0, 20);
+    if (notes === revisions) return null;
+    return { notes, revisions };
+  }
+
+  // 특약 입력란 아래·내보내기 버튼 위에 같은 경고를 띄운다.
+  // 직접 고친 특약은 보존되지만, 두 숫자가 다르다는 사실은 내보내기 전에 반드시 보여야 한다.
+  function renderScopeConflict() {
+    const info = scopeConflict();
+    const notesText = info ? (info.notes > 0 ? `기본 수정 ${info.notes}회` : '기본 수정 미포함') : '';
+    const revText = info ? (info.revisions > 0 ? `수정 ${info.revisions}회` : '수정 미포함') : '';
+    const syncLabel = info
+      ? (info.revisions > 0 ? `특약 문구를 ${info.revisions}회로 맞추기` : '특약 문구를 ‘미포함’으로 맞추기')
+      : '';
+    const btn = info ? `<button type="button" class="btn btn-outline btn-xs scope-sync-btn" data-scope-sync="1">${syncLabel}</button>` : '';
+    const why = scopeNotesDirty
+      ? '직접 고치신 특약은 덮어쓰지 않았습니다.'
+      : '특약 문구와 위의 수정 횟수가 다릅니다.';
+
+    const htmls = {
+      scopeNotesWarn: info
+        ? `<strong>⚠️ 특약 문구는 ‘${notesText}’, 계산은 ${revText} 기준입니다.</strong><span>${why} 견적서에는 특약 그대로 ‘${notesText}’가 찍히고, 항목 금액과 투입 시간은 ${revText}로 계산됩니다.</span>${btn}`
+        : '',
+      exportWarn: info
+        ? `<strong>⚠️ 내보내기 전 확인</strong><span>특약 ‘${notesText}’ ≠ ${revText}. 이대로 카톡·PDF로 나가면 두 숫자가 함께 표시됩니다.</span>${btn}`
+        : ''
+    };
+    Object.keys(htmls).forEach((id) => {
+      const el = $(id);
+      if (!el) return;
+      const html = htmls[id];
+      el.hidden = !html;
+      // 같은 내용이면 다시 그리지 않는다. (다시 그리면 누르려던 버튼이 사라져 첫 클릭이 먹통이 된다)
+      if (el.dataset.warnHtml === html) return;
+      el.dataset.warnHtml = html;
+      el.innerHTML = html;
+    });
   }
 
   /* ------------------------- 계산 로직 ------------------------- */
@@ -515,6 +576,7 @@
       level: 'good',
       planned,
       plannedHourly,
+      gap,
       gain: planned - c.clientQuote,
       msg: `충분한 마진입니다! 총 ${hrs(c.totalHours)}시간 기준 실수령 시급은 ${won(plannedHourly)}입니다.`
     };
@@ -573,6 +635,9 @@
     const diagBox = $('diagBox');
     if (diagBox) {
       if (diag) {
+        // gap = 적정 견적가 - 고객 제시 금액. 양수면 예산이 낮고, 음수면 예산이 높다.
+        const gapValue = Number.isFinite(Number(diag.gap)) ? Number(diag.gap) : 0;
+        const gapText = gapValue > 0 ? `-${won(gapValue)}` : (gapValue < 0 ? `+${won(-gapValue)}` : '차액 없음');
         diagBox.className = `diag-box is-${diag.level}`;
         diagBox.innerHTML = `
           <div class="diag-header">
@@ -580,7 +645,7 @@
             <span class="diag-target">고객 제시: ${won(diag.planned)}</span>
           </div>
           <p class="diag-body">${nowrapAmounts(esc(diag.msg))}</p>
-          <div class="diag-diff">적정 견적가 대비 <strong>${diag.gap > 0 ? '-' + won(diag.gap) : '+' + won(Math.abs(diag.gap))}</strong></div>
+          ${c.clientQuote > 0 ? `<div class="diag-diff">적정 견적가 대비 <strong>${gapText}</strong></div>` : ''}
         `;
         diagBox.style.display = 'block';
       } else {
@@ -592,6 +657,7 @@
     // 견적서 시트 본문 렌더링
     renderPreviewSheet(s, c);
     refreshSignatureUi();
+    renderScopeConflict();
   }
 
   function renderPreviewSheet(s, c) {
@@ -615,26 +681,27 @@
     let taxBadge = '';
     if (c.taxType === 'free_33') taxBadge = '사업소득 3.3% 원천징수 대상';
     else if (c.taxType === 'vat_taxable') taxBadge = '일반과세 (세금계산서 발행 / VAT 10% 별도)';
-    else if (c.taxType === 'simple_tax') taxBadge = '간이과세자 (부가세 없음)';
+    else if (c.taxType === 'simple_tax') taxBadge = '간이과세자 (부가세 별도 없음)';
     else taxBadge = '면세사업자 (부가세 없음)';
 
     // 견적서 항목 금액은 실제 청구 금액(공급가액)과 합이 맞도록 표시한다.
-    // 플랫폼 수수료·원천징수·직접경비를 반영한 배율로 단가를 역산하고, 반올림 차이는 마지막 항목이 흡수한다.
+    // 단가·직접 경비 모두 같은 역산 배율(수수료·원천징수)을 적용하므로 ‘내 시급 ÷ 배율’로 독립 검산된다.
+    // 생기는 몇 원의 반올림 차이는 마지막 인건비 행이 흡수한다.
     const grossFactor = c.targetNet > 0 ? c.supplyValue / c.targetNet : 1;
-    const hasCostRow = (c.directCost + c.platformLeadCost) > 0;
+    const costInput = c.directCost + c.platformLeadCost;
+    const hasCostRow = costInput > 0;
+    const costAmount = hasCostRow ? Math.round(costInput * grossFactor) : 0;
     const unitRate = c.totalHours > 0 ? Math.round((c.baseLabor * grossFactor) / c.totalHours) : 0;
 
     const hoursShown = c.mode === 'rate' ? c.hours : c.totalHours;
     const revHoursShown = c.mode === 'rate' ? c.revisionTotalHours : 0;
     let amountBasic = unitRate * hoursShown;
     let amountRev = unitRate * revHoursShown;
-    let amountCost = 0;
-    const rest = c.supplyValue - amountBasic - amountRev;
-    if (hasCostRow) {
-      amountCost = rest;
-    } else if (rest !== 0) {
-      if (revHoursShown > 0) amountRev += rest;
-      else amountBasic += rest;
+    const amountCost = costAmount;
+    const restGap = c.supplyValue - amountBasic - amountRev - amountCost;
+    if (restGap !== 0) {
+      if (revHoursShown > 0) amountRev += restGap;
+      else amountBasic += restGap;
     }
 
     const lines = [];
@@ -684,7 +751,7 @@
           <tr>
             <td>
               <strong>직접 경비</strong>
-              <div class="sheet-subdesc">${esc(costParts.join(' · ') || '제반 실비')}</div>
+              <div class="sheet-subdesc">${esc(costParts.join(' · ') || '제반 실비')} (수수료·세금 포함)</div>
             </td>
             <td class="cell-center">1건</td>
             <td class="cell-right col-price">${won(amountCost)}</td>
@@ -726,7 +793,7 @@
         <thead>
           <tr>
             <th class="col-item">항목 및 내역</th>
-            <th class="col-qty"><span class="th-long">수량 / 시간</span><span class="th-short">수량</span></th>
+            <th class="col-qty"><span class="th-long">${c.mode === 'rate' ? '수량 / 시간' : '수량'}</span><span class="th-short">수량</span></th>
             <th class="col-price">단가</th>
             <th class="col-amount">금액</th>
           </tr>
@@ -768,6 +835,35 @@
     `;
 
     bindSheetLogoFallback();
+    renderSheetCalcNote(c, { unitRate, costInput, costAmount, grossFactor });
+  }
+
+  // 견적서 단가가 왜 내 시급보다 높게 보이는지(세금·수수료 역산) 화면에서만 설명한다. 인쇄물에는 들어가지 않는다.
+  function renderSheetCalcNote(c, info) {
+    const el = $('sheetCalcNote');
+    if (!el) return;
+    const baseUnit = c.totalHours > 0 ? Math.round(c.baseLabor / c.totalHours) : 0;
+    const shownUnit = info && info.unitRate ? info.unitRate : 0;
+    if (!(c.totalHours > 0 && shownUnit > 0 && baseUnit > 0 && c.targetNet > 0)) {
+      el.hidden = true;
+      el.innerHTML = '';
+      return;
+    }
+    const parts = [];
+    if (c.taxType === 'free_33') parts.push('원천징수 3.3%');
+    if (c.platformFee > 0) parts.push(`플랫폼 수수료 ${c.platformFee}%`);
+    const divisor = info && info.grossFactor > 0 ? (1 / info.grossFactor) : 1;
+    const divisorText = Number.isFinite(divisor) ? divisor.toFixed(4) : '1';
+    const grossLine = parts.length
+      ? `견적서 단가 ${won(shownUnit)} = 내 시급 ${won(baseUnit)} ÷ ${divisorText} (${parts.join(' · ')})`
+      : `견적서 단가 ${won(shownUnit)} = 내 시급 ${won(baseUnit)}`;
+    const costLine = info.costInput > 0
+      ? ` 직접 경비 ${won(info.costInput)}도 같은 배율로 <strong>${won(info.costAmount)}</strong>으로 청구해, 수수료·세금을 떼고 나면 실비가 그대로 돌아옵니다.`
+      : '';
+    el.hidden = false;
+    el.innerHTML = `<strong>단가 계산 근거 (화면 전용 · 인쇄물에는 안 나감)</strong>`
+      + `<span>단가가 내 시급보다 높게 보이는 건 세금·수수료를 역산한 값이기 때문입니다. ${grossLine}</span>`
+      + `<span>${costLine ? costLine.trim() + ' ' : ''}반올림 때문에 마지막 항목 금액이 단가×수량과 몇 원 다를 수 있지만, 합계는 공급가액과 정확히 일치합니다.</span>`;
   }
 
   /* ------------------------- 견적서 상호 로고 ------------------------- */
@@ -1319,8 +1415,38 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
   }
 
   /* ------------------------- 모드 탭 ------------------------- */
-  function applyMode(mode) {
-    currentMode = mode === 'target' ? 'target' : 'rate';
+  // 수정 횟수 × 수정 시간 = 수정 작업에 들어가는 시간
+  function revisionBlockHours() {
+    const r = $('revisions');
+    const rh = $('revHours');
+    return clamp(num(r ? r.value : 0), 0, 20) * clamp(num(rh ? rh.value : 0), 0, 50);
+  }
+
+  // 탭을 바꿔도 한 탭에서 만진 시간·목표액이 다른 탭에서 초기값으로 돌아가지 않게 이어 준다.
+  // 사용자가 직접 고친 칸(targetHours·targetNet)은 덮어쓰지 않는다.
+  function carryModeValues(toMode) {
+    const h = $('hours');
+    const rate = $('hourlyRate');
+    const tH = $('targetHours');
+    const tN = $('targetNet');
+    if (toMode === 'target') {
+      const total = (h ? clamp(num(h.value), 0, 999) : 0) + revisionBlockHours();
+      if (tH && !targetHoursTouched && total > 0) tH.value = String(Math.round(total * 10) / 10);
+      if (tN && !targetNetTouched) {
+        const base = (h ? clamp(num(h.value), 0, 999) : 0) * (rate ? clamp(num(rate.value), 0, 9999999) : 0);
+        if (base > 0) tN.value = String(Math.round(base / 10000) * 10000);
+      }
+    } else {
+      const t = tH ? clamp(num(tH.value), 0, 999) : 0;
+      if (h && t > 0) h.value = String(Math.max(0, Math.round((t - revisionBlockHours()) * 10) / 10));
+    }
+  }
+
+  function applyMode(mode, opts) {
+    const next = mode === 'target' ? 'target' : 'rate';
+    const changed = next !== currentMode;
+    currentMode = next;
+    if (changed && opts && opts.carry) carryModeValues(currentMode);
     document.querySelectorAll('.mode-tab').forEach((tab) => {
       const active = tab.dataset.mode === currentMode;
       tab.classList.toggle('is-active', active);
@@ -1429,6 +1555,8 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
           const next = fmt(el.value);
           if (next !== el.value) el.value = next;
         }
+        if (k === 'targetHours') targetHoursTouched = true;
+        if (k === 'targetNet') targetNetTouched = true;
         saveState();
         render(readForm());
       });
@@ -1446,13 +1574,15 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
           if (syncScopeNotesToRevisions()) {
             saveState();
             render(readForm());
+          } else {
+            renderScopeConflict();
           }
         });
       });
     }
     const scopeNotesEl = $('scopeNotes');
     if (scopeNotesEl) {
-      scopeNotesEl.addEventListener('input', () => { scopeNotesDirty = true; });
+      scopeNotesEl.addEventListener('input', () => { scopeNotesDirty = true; renderScopeConflict(); });
     }
 
     // 문서번호가 비어 있으면 오늘 날짜 기준 번호를 자동 발급
@@ -1463,7 +1593,7 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
 
     // 모드 탭 (시급×시간 / 목표 실수령액)
     document.querySelectorAll('.mode-tab').forEach((tab) => {
-      tab.addEventListener('click', () => applyMode(tab.dataset.mode));
+      tab.addEventListener('click', () => applyMode(tab.dataset.mode, { carry: true }));
     });
 
     // 모드 탭 복원
@@ -1484,6 +1614,8 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
         if (p.jobTitle && $('jobTitle')) $('jobTitle').value = p.jobTitle;
         if (p.scopeNotes && $('scopeNotes')) $('scopeNotes').value = p.scopeNotes;
         scopeNotesDirty = false; // 업종 프리셋의 기본 특약은 다시 수정 횟수를 따라간다
+        targetHoursTouched = false;
+        targetNetTouched = false;
         const hours = num(p.values.hours);
         const totalH = hours + num(p.values.revisions) * num(p.values.revHours);
         if ($('targetHours')) $('targetHours').value = totalH;
@@ -1714,6 +1846,16 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
       }
       const delBtn = t.closest('[data-del-quote]');
       if (delBtn) { deleteHistory(delBtn.getAttribute('data-del-quote')); return; }
+      const syncBtn = t.closest('[data-scope-sync]');
+      if (syncBtn) {
+        if (syncScopeNotesToRevisions(true)) {
+          saveState();
+          render(readForm());
+          showToast('특약 문구의 수정 횟수를 지금 설정에 맞췄습니다.');
+        }
+        renderScopeConflict();
+        return;
+      }
       const applyBtn = t.closest('[data-apply-preset]');
       if (applyBtn) { applyPreset(applyBtn.getAttribute('data-apply-preset')); return; }
       const delPresetBtn = t.closest('[data-del-preset]');
@@ -1784,7 +1926,7 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
 
   function taxLabel(t) {
     if (t === 'vat_taxable') return '일반과세자 (VAT 10%)';
-    if (t === 'simple_tax') return '간이과세자 (부가세 없음)';
+    if (t === 'simple_tax') return '간이과세자 (부가세 별도 없음)';
     if (t === 'tax_free') return '면세사업자 (부가세 없음)';
     if (t === 'vat_exempt') return '면세·간이과세 (부가세 없음)';
     return '비사업자 3.3%';
@@ -2029,6 +2171,8 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
     // 새 견적에서도 PRO로 저장해 둔 서명은 그대로 다시 쓴다.
     signatureSuppressed = false;
     currentSignature = isPro && profile.signature ? profile.signature : '';
+    targetHoursTouched = false;
+    targetNetTouched = false;
     quoteStamp = todayStamp();
     if ($('quoteNoInput')) $('quoteNoInput').value = makeQuoteNumber(true);
     saveState();
@@ -2060,6 +2204,8 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
     applyMode(currentMode);
     // 불러온 견적의 특약은 그때 쓴 문서 그대로 둔다 (수정 횟수 연동으로 덮어쓰지 않는다)
     scopeNotesDirty = true;
+    targetHoursTouched = false;
+    targetNetTouched = false;
     hideModal('quotesModal');
     renderQuoteLists();
     showToast('견적을 복제했습니다. 문서번호·발행일·유효기간이 오늘 기준으로 새로 채번됐습니다.');
