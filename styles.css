@@ -3560,3 +3560,25 @@ input[type="range"] {
     margin: 15mm 14mm;
   }
 }
+
+/* 최종 견적과 고객 예산 비교 */
+.sticky-summary { padding: 16px; border: 1px solid #dfE4e2; border-radius: 14px; box-shadow: none; }
+.result-heading, .wage-compare > div { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.result-heading { margin-bottom: 12px; }
+.result-heading h2, .diag-box h3 { margin: 0; font-size: 1rem; }
+.result-heading small, .result-grid small { color: #52635f; font-size: .77rem; }
+.result-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); margin: 0 0 12px; padding: 0 14px; border-radius: 10px; background: #eff6f3; }
+.result-grid > div { padding: 13px 8px 13px 0; min-width: 0; overflow-wrap: anywhere; }
+.result-grid > div:nth-child(n+3) { border-top: 1px solid #d5dfda; }
+.result-grid dt { font-size: .8rem; color: #435550; }
+.result-grid dd { margin: 5px 0 0; color: #152621; font-weight: 700; font-size: 1rem; font-variant-numeric: tabular-nums; }
+.result-grid #previewTotal, .result-grid #netAmount { font-size: clamp(1.14rem,2vw,1.45rem); }
+.result-grid #previewTotal { color: #007b6c; }
+.result-grid small { display: block; margin-top: 6px; }
+.budget-grid { background: transparent; padding: 0; margin: 0; }
+.budget-grid > div:nth-child(n+3) { border-color: currentColor; border-color: color-mix(in srgb,currentColor 22%,transparent); }
+.diag-box.is-loss { color: #ab323a; background: #fff5f5; }
+.budget-grid > div:nth-child(2) dd, .is-loss .budget-grid > div:nth-child(3) dd { color: inherit; }
+.wage-compare { padding: 9px 10px; border-radius: 7px; background: color-mix(in srgb,currentColor 9%,transparent); font-size: .76rem; }
+.wage-compare progress { display: block; width: 100%; height: 7px; margin: 5px 0; accent-color: currentColor; }
+.budget-note { margin: 8px 0 0; font-size: .8rem; }

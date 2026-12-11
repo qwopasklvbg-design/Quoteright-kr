@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>견적라이트 (QuoteRight) — 1인 프리랜서 외주 견적·실수령 역산기</title>
   <meta name="description" content="외주 맡고 후회하지 마세요. 비사업자 3.3% 원천징수와 일반과세자 부가세 10%를 구분해 역산하고, 플랫폼 수수료와 추가 수정까지 반영한 적정 견적서를 60초 만에 카톡과 PDF로 만듭니다.">
-  <link rel="stylesheet" href="styles.css?v=20261211h">
+  <link rel="stylesheet" href="styles.css?v=20261211-result">
 </head>
 <body>
   <!-- 헤더 / 내비 -->
@@ -329,27 +329,13 @@
       <section class="output-panel" id="preview">
         <!-- 상단 스티키 요약 바 (화면 전용) -->
         <div class="sticky-summary card no-print">
-          <div class="summary-top">
-            <div class="summary-col">
-              <span class="summary-label">클라이언트 청구 최종 견적가</span>
-              <strong class="summary-main-val text-brand" id="previewTotal">0원</strong>
-            </div>
-            <div class="summary-col text-right">
-              <span class="summary-label">내 순수 실수령액</span>
-              <strong class="summary-sub-val" id="netAmount">0원</strong>
-            </div>
-          </div>
-
-          <div class="summary-stats">
-            <div class="stat-pill">
-              <span>실효 시급:</span>
-              <strong id="effHourly">0원/h</strong>
-            </div>
-            <div class="stat-pill">
-              <span>총 투입 시간:</span>
-              <strong id="totalHours">0시간</strong>
-            </div>
-          </div>
+          <header class="result-heading"><h2>최종 견적 결과</h2><small>세금·수수료 반영</small></header>
+          <dl class="result-grid">
+            <div><dt>클라이언트 청구 최종 견적가</dt><dd id="previewTotal">0원</dd></div>
+            <div><dt>내 순수 실수령액</dt><dd id="netAmount">0원</dd></div>
+            <div><dt>실효 시급</dt><dd id="effHourly">0원/시간</dd></div>
+            <div><dt>총 투입 시간</dt><dd id="totalHours">0시간</dd><small id="hoursDetail"></small></div>
+          </dl>
 
           <!-- 언더프라이싱 진단 박스 -->
           <div id="diagBox" class="diag-box" style="display:none;"></div>
@@ -915,6 +901,6 @@
   <!-- 토스트 -->
   <div id="toast" class="toast no-print" role="status" aria-live="polite"></div>
 
-  <script src="app.js?v=20261211h"></script>
+  <script src="app.js?v=20261211-result"></script>
 </body>
 </html>
