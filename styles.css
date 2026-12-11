@@ -3580,6 +3580,8 @@ input[type="range"] {
 .result-grid > div:nth-child(n+3) { border-top: 1px solid #D7DDE2; }
 .result-grid dt { font-size: .8rem; color: #53606D; }
 .result-grid dd { margin: 5px 0 0; color: #202831; font-weight: 700; font-size: 1rem; font-variant-numeric: tabular-nums; }
+.result-grid:not(.budget-grid) > div:nth-child(-n+2) { display: flex; flex-direction: column; }
+.result-grid:not(.budget-grid) > div:nth-child(-n+2) dt { flex-grow: 1; }
 .result-grid #previewTotal, .result-grid #netAmount { font-size: clamp(1.14rem,2vw,1.45rem); }
 .result-grid #previewTotal { color: #32475B; }
 .result-grid small { display: block; margin-top: 6px; }
@@ -3587,7 +3589,7 @@ input[type="range"] {
 .budget-grid > div:nth-child(n+3) { border-color: currentColor; border-color: color-mix(in srgb,currentColor 22%,transparent); }
 .diag-box.is-loss { color: var(--text-main); background: #F8EEEB; border: 1px solid #DFC9C2; }
 .diag-box.is-loss h3, .diag-box.is-loss .wage-compare progress, .diag-box.is-loss .budget-grid > div:nth-child(3) dd { color: var(--danger); }
-.budget-grid > div:nth-child(2) dd, .is-loss .budget-grid > div:nth-child(3) dd { color: inherit; }
+.diag-box:not(.is-low) .budget-grid > div:nth-child(2) dd, .is-loss .budget-grid > div:nth-child(3) dd { color: inherit; }
 .wage-compare { padding: 9px 10px; border-radius: 7px; background: color-mix(in srgb,currentColor 9%,transparent); font-size: .76rem; }
 .wage-compare progress { display: block; width: 100%; height: 7px; margin: 5px 0; accent-color: currentColor; }
 .budget-note { margin: 8px 0 0; font-size: .8rem; }
