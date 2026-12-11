@@ -2464,7 +2464,7 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
     }
     const c = compute(s);
     const contentKey = quoteContentKey(s);
-    const stored = toStoredState(s);
+    let stored = toStoredState(s);
     const limit = isPro ? PRO_HISTORY_LIMIT : FREE_HISTORY_LIMIT;
     const stamp = Date.now();
     const entryOf = (id) => ({
@@ -2508,10 +2508,11 @@ ${s.bizBank ? ` - 입금 계좌: ${s.bizBank}\n` : ''}
     }
 
     // 이미 다른 저장 견적이 쓰는 문서번호라면 새 번호를 채번해 장부에서 구분되게 한다
-    if (s.quoteNoInput && history.some((h) => (h.state.quoteNoInput || '') === s.quoteNoInput)) {
+    for (let i = 0; i < 5 && s.quoteNoInput && history.some((h) => (h.state.quoteNoInput || '') === s.quoteNoInput); i += 1) {
       s.quoteNoInput = makeQuoteNumber(true);
-      if ($('quoteNoInput')) $('quoteNoInput').value = s.quoteNoInput;
     }
+    if ($('quoteNoInput') && $('quoteNoInput').value !== s.quoteNoInput) $('quoteNoInput').value = s.quoteNoInput;
+    stored = toStoredState(s); // 새로 채번한 번호가 저장본에도 들어가게 다시 뜬다
 
     history = [entryOf(uid())].concat(history);
     if (!saveJson(HISTORY_KEY, history)) {
