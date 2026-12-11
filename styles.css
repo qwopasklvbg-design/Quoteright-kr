@@ -2381,7 +2381,6 @@ input[type="range"] {
 /* 금액이 들어간 요소는 줄바꿈을 막아 700, 000원처럼 끊기지 않게 한다 */
 .summary-main-val,
 .summary-sub-val,
-.diag-target,
 .diag-diff,
 .sheet-sum-row strong,
 .sheet-sum-total em,
