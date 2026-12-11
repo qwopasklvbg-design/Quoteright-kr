@@ -635,9 +635,10 @@
 
     const totalHoursEl = $('totalHours');
     if (totalHoursEl) {
-      totalHoursEl.textContent = c.mode === 'rate'
-        ? `${hrs(c.totalHours)}시간 (기본 ${hrs(c.hours)}시간 + 수정 ${hrs(c.revisionTotalHours)}시간)`
-        : `${hrs(c.totalHours)}시간 (직접 입력)`;
+      totalHoursEl.textContent = `${hrs(c.totalHours)}시간`;
+      $('hoursDetail').textContent = c.mode === 'rate'
+        ? `기본 ${hrs(c.hours)}시간 + 수정 ${hrs(c.revisionTotalHours)}시간`
+        : '직접 입력';
     }
 
     // 목표 실수령액 모드 안내 (실효 시급 / 최저시급 진단)
@@ -661,18 +662,24 @@
     const diagBox = $('diagBox');
     if (diagBox) {
       if (diag) {
-        // gap = 적정 견적가 - 고객 제시 금액. 양수면 예산이 낮고, 음수면 예산이 높다.
-        const gapValue = Number.isFinite(Number(diag.gap)) ? Number(diag.gap) : 0;
-        const gapText = gapValue > 0 ? `-${won(gapValue)}` : (gapValue < 0 ? `+${won(-gapValue)}` : '차액 없음');
+        const ratio = diag.plannedHourly / MIN_WAGE_2026 * 100;
+        const below = ratio < 100;
+        const heading = { loss: '⚠ 고객 제시 금액 손해 경고', low: '고객 제시 금액 마진 부족', good: '고객 제시 금액 적정 마진' };
         diagBox.className = `diag-box is-${diag.level}`;
         diagBox.innerHTML = `
-          <div class="diag-header">
-            <span class="diag-badge">${diag.level === 'loss' ? '🚨 손해 경고' : (diag.level === 'low' ? '⚠️ 마진 부족' : '✅ 적정 마진')}</span>
-            <span class="diag-target">고객 제시: <span class="amt">${won(diag.planned)}</span>${diag.vatExcluded ? ` <span class="diag-vat">+ 부가세 10% = <span class="amt">${won(diag.plannedTotal)}</span></span>` : ''}</span>
+          <h3>${heading[diag.level]}</h3>
+          <dl class="result-grid budget-grid">
+            <div><dt>고객 제시 금액</dt><dd>${won(diag.planned)}</dd>${diag.vatExcluded ? `<small>부가세 포함 ${won(diag.plannedTotal)}</small>` : ''}</div>
+            <div><dt>적정 견적 대비 ${diag.gap > 0 ? '부족' : '여유'} 금액</dt><dd>${won(Math.abs(diag.gap))}</dd></div>
+            <div><dt>제시 금액 기준 예상 시급</dt><dd>약 ${won(diag.plannedHourly)}</dd></div>
+            <div><dt>2026년 최저시급</dt><dd>${won(MIN_WAGE_2026)}</dd></div>
+          </dl>
+          <div class="wage-compare">
+            <strong>최저시급 대비 ${ratio === 100 ? '동일한 수준' : `약 ${Math.abs(100 - ratio).toFixed(1)}% ${below ? '낮은' : '높은'} 수준`}</strong>
+            <progress aria-label="최저시급 대비 예상 시급" value="${Math.max(0, Math.min(ratio, 100))}" max="100"></progress>
+            <div><span>예상 시급 ${ratio.toFixed(1)}%</span><span>최저시급 100%</span></div>
           </div>
-          <p class="diag-body">${nowrapAmounts(esc(diag.msg))}</p>
-          ${c.clientQuote > 0 ? `<div class="diag-diff">적정 견적가 대비 <strong>${gapText}</strong></div>` : ''}
-        `;
+          <p class="budget-note">${diag.level === 'good' ? '현재 제시 금액으로 목표 견적을 충족합니다.' : '투입 시간 대비 수익성을 고려해 견적 금액 재협상을 권장합니다.'}</p>`;
         diagBox.style.display = 'block';
       } else {
         diagBox.style.display = 'none';
